@@ -37,11 +37,9 @@ const localeName = (loc: string): string => {
 export const LocaleSwitcher: FC = () => {
   const current = getLocale();
 
-  // docc:begin language#^LAN-3@u4rw ~tq9p
   const select = (target: string) => {
     if (target !== current) setLocale(target as Locale);
   };
-  // docc:end
 
   return (
     <DropdownMenu>

@@ -39,7 +39,6 @@ export const buildAccountCenterUrl = (
   action: AccountAction,
   opts?: AccountCenterUrlOptions,
 ): string => {
-  // docc:begin account#^ACC-3@vvhc, language#^LAN-3@u4rw ~78px
   const origin = new URL(env.VITE_OIDC_AUTHORITY).origin;
   const url = new URL(`/account/${action}`, origin);
 
@@ -52,7 +51,6 @@ export const buildAccountCenterUrl = (
     url.searchParams.set("show_success", "true");
   }
   url.searchParams.set("ui_locales", getLocale());
-  // docc:end
 
   return url.toString();
 };

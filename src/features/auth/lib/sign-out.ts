@@ -18,7 +18,6 @@ type SignOutAuth = Pick<
  * aborted the whole sign-out and left the tokens in localStorage. A hung
  * revocation request is not waited on past {@link REVOKE_TIMEOUT_MS} either.
  */
-// docc:begin auth#^AUT-5@nmae ~ssyj
 export const signOut = async (auth: SignOutAuth): Promise<void> => {
   const idTokenHint = auth.user?.id_token;
   try {
@@ -32,4 +31,3 @@ export const signOut = async (auth: SignOutAuth): Promise<void> => {
   await auth.removeUser();
   await auth.signoutRedirect({ id_token_hint: idTokenHint });
 };
-// docc:end
