@@ -97,7 +97,7 @@
     "@graphql-codegen/schema-ast": "^7.0.0",
     "@graphql-codegen/typescript-operations": "^7.0.5",
     "@graphql-codegen/typed-document-node": "^8.0.0",
-    "@inlang/paraglide-js": "2.29.3",
+    "@inlang/paraglide-js": "3.5.1",
     "@playwright/test": "^1.66.1",
     "@sentry/vite-plugin": "^11.28.0",
     "@storybook/addon-a11y": "^10.6.11",
