@@ -166,7 +166,7 @@ export default defineConfig(async (): Promise<UserConfig> => {
         project: process.env.VITE_SENTRY_PROJECT,
         authToken: process.env.VITE_SENTRY_AUTH_TOKEN,
         sourcemaps: {
-          filesToDeleteAfterUpload: ["**/*.map"],
+          delete: true,
         },
       }),
       process.env.ANALYZE === "true" &&
