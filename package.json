@@ -138,5 +138,11 @@
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
     "workbox-window": "^7.4.1"
+  },
+  "overrides": {
+    "css-what": "^8.1.0",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8",
+    "tar": "^8.0.2"
   }
 }
