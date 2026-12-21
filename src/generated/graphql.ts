@@ -1,8 +1,8 @@
+import type { TypedDocumentNode as DocumentNode } from 'urql';
 /** Internal type. DO NOT USE DIRECTLY. */
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
-import type { TypedDocumentNode as DocumentNode } from 'urql';
 /** Access role granted to a profile; drives authorization on guarded fields. */
 export type ProfileRole =
   /** Full access — may call admin-only queries and mutations. */
