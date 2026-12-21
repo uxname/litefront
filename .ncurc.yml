@@ -1,13 +1,10 @@
 # npm-check-updates config — read by `npx ncu` and therefore by `npm run update`.
 #
-# Without this file `ncu -u` silently re-bumps the packages below, and the next
+# Without this file `ncu -u` silently re-bumps whatever is listed below, and the next
 # `npm run check` / `npm run gen` breaks for a reason that looks unrelated to the
 # update. Each hold is blocked by a THIRD-PARTY incompatibility, not by our code:
 # re-check them when the linked cause is resolved, then drop the entry.
-reject:
-  # vitest 5 (and its coverage-v8 twin) break `npm run check`:
-  # @testing-library/jest-dom@7.0.1 still augments the vitest 4 `Assertion<T>`
-  # shape, so every jest-dom matcher fails to type-check. Unblocked when a
-  # jest-dom release ships testing-library/jest-dom#742 (open, re-checked 2026-11-01).
-  - vitest
-  - '@vitest/coverage-v8'
+#
+# Nothing is held now. (vitest 5 was held until @testing-library/jest-dom 8.0.0
+# shipped testing-library/jest-dom#742 on 2026-11-19; they now move together.)
+reject: []

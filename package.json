@@ -105,14 +105,14 @@
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/nitro-v2-vite-plugin": "^1.155.2",
     "@testing-library/dom": "^10.4.2",
-    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "@vitest/coverage-v8": "^4.1.11",
+    "@vitest/coverage-v8": "^5.1.2",
     "babel-plugin-react-compiler": "^1.0.0",
     "dotenv": "^18.0.10",
     "graphql": "^17.1.0",
@@ -136,7 +136,7 @@
     "vite": "~8.3.8",
     "vite-plugin-image-optimizer": "^2.0.3",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^4.1.11",
+    "vitest": "^5.1.2",
     "workbox-window": "^7.4.1"
   }
 }
