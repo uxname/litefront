@@ -1,3 +1,4 @@
+import { useAccountBlocked } from "@shared/api";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { uploadAvatar } from "./upload-avatar";
 
@@ -104,5 +105,27 @@ describe("uploadAvatar", () => {
     await expect(uploadAvatar(makeFile())).rejects.toThrow(
       "did not contain a file path",
     );
+  });
+
+  it("does not take a proxy's 403 for a block", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("<html/>", { status: 403 })),
+    );
+
+    await expect(uploadAvatar(new File(["x"], "a.png"))).rejects.toThrow("403");
+    expect(useAccountBlocked.getState()).toBe(false);
+  });
+
+  it("marks the account as blocked on the backend's refusal", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({ message: "Account is blocked" }, { status: 403 }),
+      ),
+    );
+
+    await expect(uploadAvatar(new File(["x"], "a.png"))).rejects.toThrow("403");
+    expect(useAccountBlocked.getState()).toBe(true);
   });
 });

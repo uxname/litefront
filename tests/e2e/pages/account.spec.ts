@@ -48,6 +48,17 @@ test.describe("Account/Profile Page", () => {
     await expect(page).toHaveURL("/");
   });
 
+  test("signs a guest in and out in mock mode", async ({ page }) => {
+    await page.goto("/");
+    const signIn = page.getByRole("button", { name: "Sign in" });
+    await page.waitForLoadState("networkidle");
+    await signIn.click();
+
+    await page.getByRole("button", { name: /test@example.com/ }).click();
+    await page.getByRole("menuitem", { name: /log ?out|sign out/i }).click();
+    await expect(signIn).toBeVisible();
+  });
+
   test("renders the profile with backend data", async ({ page }) => {
     await authenticate(page);
     await stubGraphQL(page);
@@ -87,6 +98,30 @@ test.describe("Account/Profile Page", () => {
     await expect(page.getByRole("button", { name: /try again/i })).toHaveCount(
       0,
     );
+  });
+
+  test("tells a blocked user and lets them sign out", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() =>
+      localStorage.setItem("isTestAuthenticated", "true"),
+    );
+    await page.route("**/graphql**", (route) =>
+      route.fulfill({
+        json: {
+          data: null,
+          errors: [{ message: "no", extensions: { code: "ACCOUNT_BLOCKED" } }],
+        },
+      }),
+    );
+
+    await page.goto("/account");
+
+    await expect(
+      page.getByRole("heading", { name: "Your account is blocked" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL("/");
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   });
 
   test("saves profile changes", async ({ page }) => {

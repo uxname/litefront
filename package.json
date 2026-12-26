@@ -46,7 +46,7 @@
     "lint:style": "stylelint \"**/*.css\"",
     "lint:style:fix": "npm run lint:style -- --fix",
     "lint:fsd": "steiger ./src",
-    "ts:check": "tsc --noEmit",
+    "ts:check": "tsc --noEmit && tsc -p tsconfig.node.json",
     "knip": "knip --production",
     "trio": "node scripts/check-component-trio.mjs",
     "stories:check": "node scripts/check-stories.mjs",
@@ -134,9 +134,7 @@
     "typescript": "^7.1.2",
     "vite": "~8.4.4",
     "vite-plugin-image-optimizer": "^2.0.3",
-    "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.1.2",
-    "workbox-window": "^7.4.1"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "css-what": "^8.1.0",

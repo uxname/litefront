@@ -47,10 +47,9 @@ disappears without a trace ([OBSERVABILITY.md](./OBSERVABILITY.md#production-wha
   it manually — this app's core is error normalization, so don't lean on the default.
 - Use the path aliases from `tsconfig.json` rather than deep relative paths
   ([ARCHITECTURE.md](./ARCHITECTURE.md) lists them).
-- `tsc --noEmit` currently checks only the app program: `vite.config.ts`,
-  `vitest.config.ts` and the two Vite plugins live in `tsconfig.node.json`, which
-  nothing typechecks and which has no `strict`. Treat changes there as unchecked and
-  verify by running the build.
+- `npm run ts:check` checks two programs: the app (`tsconfig.json`) and the config files,
+  `scripts/` and `.storybook/` (`tsconfig.node.json`). A new config file goes into the
+  second one's `include`.
 
 ## Commit messages
 

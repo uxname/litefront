@@ -67,8 +67,10 @@ const THEMES = ["light", "dark"];
 const broken = [];
 for (const id of ids.flatMap((i) => THEMES.map((theme) => ({ i, theme })))) {
   const errors = [];
+  /** @param {Error} e */
   const onPageError = (e) =>
     errors.push(`pageerror: ${e.message.split("\n")[0]}`);
+  /** @param {import("@playwright/test").ConsoleMessage} m */
   const onConsole = (m) => {
     if (m.type() === "error") {
       errors.push(`console: ${m.text().split("\n")[0]}`);
@@ -93,7 +95,7 @@ for (const id of ids.flatMap((i) => THEMES.map((theme) => ({ i, theme })))) {
     // Reduced motion: entrance animations would be measured mid-fade.
     await page.emulateMedia({ reducedMotion: "reduce" });
     const { violations } = await new AxeBuilder({ page }).analyze();
-    for (const v of violations.filter((x) => BLOCKING.has(x.impact))) {
+    for (const v of violations.filter((x) => BLOCKING.has(x.impact ?? ""))) {
       errors.push(`a11y ${v.id}: ${v.nodes[0]?.target.join(" ")}`);
     }
   }

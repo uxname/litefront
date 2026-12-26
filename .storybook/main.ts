@@ -11,8 +11,7 @@ const config: StorybookConfig = {
       builder: {
         // A dedicated, minimal Vite config. Without this line Storybook loads the
         // production `vite.config.ts` and merges every plugin in it — TanStack
-        // Start, Nitro, Sentry, the PWA plugin — none of which a component
-        // workshop can run.
+        // Start, Nitro, Sentry — none of which a component workshop can run.
         viteConfigPath: ".storybook/vite.config.ts",
       },
     },

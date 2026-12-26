@@ -44,12 +44,20 @@ export const MockAuthProvider: FC<MockAuthProviderProps> = ({ children }) => {
   }, []);
 
   // Reuse the shared stub and override only what the mock changes: the auth
-  // state, the resolved user, and a sign-out that clears the test flag.
+  // state, the resolved user, and sign-in/out that set and clear the test flag.
   const value = createStubAuthValue({
     isAuthenticated,
     user: isAuthenticated
       ? (MOCK_USER as unknown as AuthContextProps["user"])
       : undefined,
+    signinRedirect: async (args) => {
+      // "replace" is RequireAuth forwarding a guest. A real IdP shows its login
+      // page there; the mock has none, so it stays signed out and the guest is
+      // sent home instead of being signed in without asking.
+      if (args?.redirectMethod === "replace") return;
+      localStorage.setItem("isTestAuthenticated", "true");
+      setIsAuthenticated(true);
+    },
     signoutRedirect: async () => {
       localStorage.removeItem("isTestAuthenticated");
       setIsAuthenticated(false);

@@ -44,7 +44,7 @@ for (const locale of ["en", "ru"]) {
               me: {
                 __typename: "Profile",
                 id: 1,
-                roles: ["USER"],
+                roles: ["USER", "ADMIN"],
                 avatarUrl: null,
                 displayName: "Ada Test",
                 bio: null,
@@ -65,6 +65,10 @@ for (const locale of ["en", "ru"]) {
         // Every box, not only the page's width: what sticks out on the left, or
         // out of a card, does not make the page wider.
         const outside = await page.evaluate(async (percent) => {
+          // Reduced motion still leaves 0.01ms transitions on every element, and
+          // they chain: under load 100 ms can end with the new text size and the
+          // old spacing. No transitions at all while measuring.
+          document.documentElement.dataset.themeSwitching = "";
           document.documentElement.style.fontSize = `${percent}%`;
           await new Promise((done) => setTimeout(done, 100));
           return [...document.querySelectorAll("header *, main *, footer *")]

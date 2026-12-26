@@ -27,6 +27,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src", "tests"],
-  "exclude": ["src/app/strip-dangling-sourcemaps.plugin.ts"],
-  "references": [{ "path": "./tsconfig.node.json" }]
+  "exclude": ["src/app/strip-dangling-sourcemaps.plugin.ts"]
 }

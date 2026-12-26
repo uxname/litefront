@@ -1,14 +1,19 @@
 {
+  // The config files and scripts, which the app program (tsconfig.json) skips.
+  "extends": "./tsconfig.json",
   "compilerOptions": {
-    "composite": true,
-    "skipLibCheck": true,
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "allowSyntheticDefaultImports": true
+    "checkJs": true,
+    "types": ["node"]
   },
   "include": [
+    "src/vite-env.d.ts",
     "vite.config.ts",
     "vitest.config.ts",
+    "playwright.config.ts",
+    "steiger.config.js",
+    "scripts/**/*.mjs",
+    ".storybook/**/*",
     "src/app/strip-dangling-sourcemaps.plugin.ts"
-  ]
+  ],
+  "exclude": []
 }

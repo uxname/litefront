@@ -62,7 +62,6 @@ files in `src/` itself are entry points.
 - **Dead Code & Dependency Analysis**: Keeps the codebase clean with **Knip** by detecting unused files, exports, and dependencies.
 - **Architectural Linting**: Strict FSD boundaries enforced by **Steiger**.
 - **Performance Debugging**: Built-in **React Scan** for debugging performance and unexpected renders in development mode.
-- **PWA groundwork, switched off**: `vite.config.ts` holds a disabled Vite PWA plugin with a sample manifest. Enabling it is not enough: the build then writes the manifest but no service worker, and the page links neither, so a working PWA still needs both.
 
 ## Configuration
 
@@ -89,7 +88,8 @@ The application requires the following environment variables for the OIDC authen
 
 ### Logto Provider Setup
 
-The env vars only tell the app *where* the provider is — register the app in the Logto Console too:
+`.env.example` ships a placeholder client ID, so real sign-in needs your own application. The
+env vars only tell the app *where* the provider is — register the app in the Logto Console too:
 
 1. **Create a `Single Page App`** (Applications → Create). PKCE-based, no client secret. Copy its
    **App ID** into `VITE_OIDC_CLIENT_ID`.
@@ -107,6 +107,14 @@ The env vars only tell the app *where* the provider is — register the app in t
 > (e.g. `https://auth.example.com/oidc`). The frontend sends the `resource` on both the authorize
 > and token requests (see `src/features/auth/api/oidc-client.ts`); sending it only on authorize
 > yields an opaque token.
+
+### Local mock mode
+
+To work without any identity provider, set `VITE_MOCK_AUTH=true` in `.env` and restart
+`npm run start:dev` (a production build bakes it in, so rebuild). "Sign in" then signs you in as a
+fixed test user, with no password. The backend must run in its own mock mode
+(`OIDC_MOCK_ENABLED=true`) to accept that user. The `VITE_OIDC_*` variables must still be set; the
+placeholders are enough. Never ship a build with it on.
 
 ## Custom Authentication
 

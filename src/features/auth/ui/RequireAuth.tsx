@@ -28,8 +28,8 @@ export const RequireAuth: FC<{ children: ReactNode }> = ({ children }) => {
     // the sign-out and get the user back in while the IdP session still lives.
     // `signInReturned` is a sign-in that never left the page: the IdP is
     // unreachable (react-oidc-context sets `auth.error`, which AuthObserver
-    // reports; it does not throw), or the mock provider, whose signinRedirect is
-    // a no-op. The next visit mounts afresh and tries again.
+    // reports; it does not throw), or the mock provider, which ignores this
+    // automatic sign-in. The next visit mounts afresh and tries again.
     if (wasSignedIn.current || signInReturned) {
       // Replace: Back to this page would only run into the same dead end again.
       void navigate({ to: "/", replace: true });

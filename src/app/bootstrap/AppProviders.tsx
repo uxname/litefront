@@ -12,6 +12,7 @@ import { captureMessage } from "@shared/lib/sentry";
 import { TooltipProvider } from "@shared/ui/tooltip";
 import type { User } from "oidc-client-ts";
 import { type FC, type ReactNode, useMemo } from "react";
+import { AccountBlockedGate } from "./AccountBlockedGate";
 import { AuthObserver } from "./AuthObserver";
 import { GlobalErrorBoundary } from "./GlobalErrorBoundary";
 import { getAppRouter } from "./router-instance";
@@ -71,7 +72,11 @@ const GraphQLBridge: FC<{ children: ReactNode }> = ({ children }) => {
     () => createGraphQLClient(auth.user?.access_token),
     [auth.user?.access_token],
   );
-  return <GraphQLProvider value={client}>{children}</GraphQLProvider>;
+  return (
+    <GraphQLProvider value={client}>
+      <AccountBlockedGate>{children}</AccountBlockedGate>
+    </GraphQLProvider>
+  );
 };
 
 /**

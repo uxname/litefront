@@ -3,6 +3,7 @@ import { logError } from "@shared/lib/logger";
 import { cacheExchange } from "@urql/exchange-graphcache";
 import { retryExchange } from "@urql/exchange-retry";
 import { Client, errorExchange, fetchExchange } from "urql";
+import { blockAccount } from "./account-blocked";
 
 // Per-request abort deadline: a single request is given up after this long.
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -33,6 +34,13 @@ export const createGraphQLClient = (accessToken?: string): Client => {
       }),
       errorExchange({
         onError: (error) => {
+          if (
+            error.graphQLErrors.some(
+              (e) => e.extensions?.code === "ACCOUNT_BLOCKED",
+            )
+          ) {
+            blockAccount();
+          }
           logError("graphql_error", error, {
             tags: { source: "graphql" },
             extra: {

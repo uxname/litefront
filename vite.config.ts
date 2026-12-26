@@ -8,7 +8,6 @@ import { configDotenv } from "dotenv";
 import { visualizer } from "rollup-plugin-visualizer";
 import { defineConfig, type UserConfig } from "vite";
 import { ViteImageOptimizer } from "vite-plugin-image-optimizer";
-import { VitePWA } from "vite-plugin-pwa";
 import { stripDanglingSourcemaps } from "./src/app/strip-dangling-sourcemaps.plugin";
 
 export default defineConfig(async (): Promise<UserConfig> => {
@@ -125,34 +124,6 @@ export default defineConfig(async (): Promise<UserConfig> => {
       }),
       ViteImageOptimizer(),
       react(),
-      VitePWA({
-        // `false` alone gives no PWA: the SSR build writes a manifest but no
-        // service worker, and nothing links them (README, "Key Features").
-        disable: true,
-        registerType: "autoUpdate",
-        includeAssets: ["favicon.ico", "apple-touch-icon.png"],
-        manifest: {
-          name: "LiteFront App",
-          short_name: "LiteFront",
-          description: "A modern React application",
-          theme_color: "#ffffff",
-          icons: [
-            {
-              src: "pwa-192x192.png",
-              sizes: "192x192",
-              type: "image/png",
-            },
-            {
-              src: "pwa-512x512.png",
-              sizes: "512x512",
-              type: "image/png",
-            },
-          ],
-        },
-        devOptions: {
-          enabled: true,
-        },
-      }),
       sentryVitePlugin({
         // The error tracker's base URL — the shared stack's GlitchTip
         // (meta docs/observability/). Unset means sentry.io.

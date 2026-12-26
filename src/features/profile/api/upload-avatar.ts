@@ -1,3 +1,4 @@
+import { blockAccount } from "@shared/api";
 import { env } from "@shared/config";
 
 interface UploadedFile {
@@ -66,6 +67,14 @@ export const uploadAvatar = async (
     let detail = "";
     try {
       const errorBody = (await response.json()) as UploadErrorBody;
+      // A proxy or firewall can answer 403 too: only the backend's own words
+      // mean a block.
+      if (
+        response.status === 403 &&
+        errorBody?.message === "Account is blocked"
+      ) {
+        blockAccount();
+      }
       if (errorBody?.message) detail = `: ${errorBody.message}`;
       if (errorBody?.requestId) detail += ` (request ${errorBody.requestId})`;
     } catch {

@@ -23,6 +23,8 @@ This app runs **server-side rendered** via TanStack Start (Vite plugin + Nitro
   `isLoading` (see `HeaderControls`) so the first client paint matches the server's
   neutral render. `MockAuthProvider` defers its `localStorage` read to an effect for
   the same reason.
+- A blocked account (`ACCOUNT_BLOCKED`, or `/upload`'s own "Account is blocked" 403) sets the flag in `shared/api`;
+  `AccountBlockedGate` then replaces the whole app until a sign-out reloads the page.
 - **FOUC**: the theme is applied pre-paint by a blocking inline script in
   `__root.tsx`; after hydration the store in `src/features/theme` owns it, writing
   the *resolved* theme (`light`/`dark` — the choice may also be `system`, which

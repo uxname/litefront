@@ -167,7 +167,7 @@ export const Route = createRootRoute({
         ? [
             {
               property: "og:image",
-              content: `${env.VITE_BASE_URL}/pwa-512x512.png`,
+              content: `${env.VITE_BASE_URL}/og-image.png`,
             },
           ]
         : []),
