@@ -1,5 +1,8 @@
 import { buildCsp, CSP_NONCE_HEADER, env, newCspNonce } from "@shared/config";
-import { captureServerException } from "@shared/lib/sentry/server";
+import {
+  logServerError,
+  takeOverConsoleErrors,
+} from "@shared/lib/sentry/server-errors";
 import type { Register } from "@tanstack/react-router";
 import {
   createStartHandler,
@@ -14,7 +17,19 @@ import { paraglideMiddleware } from "./generated/paraglide/server";
 // cookie, then Accept-Language) and sets up the AsyncLocalStorage context that
 // `getLocale()` reads during render. Without this the server always renders
 // `baseLocale` ("en"), which mismatches a ru client on hydration.
-const handler = createStartHandler(defaultStreamHandler);
+const handler = createStartHandler((context) => {
+  // A loader that threw is rendered as the error screen with a 500 and written
+  // nowhere: its error is only on the match.
+  for (const match of context.router.state.matches) {
+    if (match.status === "error") {
+      void logServerError(match.error, context.request);
+    }
+  }
+  return defaultStreamHandler(context);
+});
+
+// `vite dev` keeps the readable console.
+if (!import.meta.env.DEV) takeOverConsoleErrors();
 
 // Enforced in built images; report-only under `vite dev`, whose HMR client and
 // devtools inject scripts no nonce covers.
@@ -44,20 +59,8 @@ const fetch: RequestHandler<Register> = (request, opts) =>
       } catch (error) {
         // A rejected SSR render would otherwise propagate to Nitro with no
         // app-level fallback (and lose the Set-Cookie below). Return a minimal
-        // 500 so the server stays responsive. The console line only reaches the
-        // container log, so the error is also sent to Sentry (no-op without a DSN).
-        //
-        // Method and path are on the line because they are the whole question a
-        // reader of this log has: "a 500 — on what?". Without them the container
-        // log says only that something, somewhere, failed to render. The
-        // frontend has no request id of its own; the URL is the correlation key.
-        console.error("ssr_render_failed", {
-          method: request.method,
-          // Path only: a query string can carry tokens and PII.
-          path: new URL(request.url).pathname,
-          error,
-        });
-        await captureServerException(error);
+        // 500 so the server stays responsive.
+        await logServerError(error, request);
         return new Response("Internal Server Error", {
           status: 500,
           headers: { "Content-Type": "text/plain; charset=utf-8" },

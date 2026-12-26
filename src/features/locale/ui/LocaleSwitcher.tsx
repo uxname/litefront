@@ -1,5 +1,6 @@
 import { m } from "@generated/paraglide/messages";
 import { getLocale, locales, setLocale } from "@generated/paraglide/runtime";
+import { confirmLeave } from "@shared/lib/confirm-leave";
 import { Button } from "@shared/ui/button";
 import {
   DropdownMenu,
@@ -8,6 +9,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@shared/ui/dropdown-menu";
+import { useRouter } from "@tanstack/react-router";
 import { Languages } from "lucide-react";
 import { type FC } from "react";
 
@@ -32,13 +34,19 @@ const localeName = (loc: string): string => {
 /**
  * Language picker dropdown. Lists every locale from `locales`, so it scales
  * past two languages for free. `setLocale` persists the choice (localStorage
- * strategy) and reloads so all messages re-render in the new language.
+ * strategy), then the page reloads so all messages re-render in the new language.
  */
 export const LocaleSwitcher: FC = () => {
   const current = getLocale();
+  const router = useRouter();
 
   const select = (target: string) => {
-    if (target !== current) setLocale(target as Locale);
+    // Ask before the choice is stored: a reload cancelled afterwards would leave
+    // the page in two languages.
+    if (target === current || !confirmLeave()) return;
+    void setLocale(target as Locale, { reload: false });
+    // A reload that does not ask about unsaved edits a second time.
+    router.history.go(0, { ignoreBlocker: true });
   };
 
   return (
@@ -56,7 +64,7 @@ export const LocaleSwitcher: FC = () => {
       <DropdownMenuContent align="end" className="w-44">
         <DropdownMenuRadioGroup value={current} onValueChange={select}>
           {locales.map((loc) => (
-            <DropdownMenuRadioItem key={loc} value={loc}>
+            <DropdownMenuRadioItem key={loc} value={loc} lang={loc}>
               {localeName(loc)}
               <span className="ml-auto text-xs uppercase text-muted-foreground">
                 {loc}

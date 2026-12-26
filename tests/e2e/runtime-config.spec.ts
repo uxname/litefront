@@ -20,7 +20,7 @@ const BOOT_TIMEOUT_MS = 30_000;
 
 /* Ports are derived from the worker index (this file runs once per browser
    project, in parallel) so two workers never fight over a port, and they start
-   above the port playwright.config.ts runs the suite's own server on (3100). */
+   above the port playwright.config.ts runs the suite's own server on (3110). */
 const portFor = (offset: number) =>
   3120 + test.info().parallelIndex * 10 + offset;
 

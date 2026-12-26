@@ -80,8 +80,8 @@ Individual commands, when you need to narrow things down: `lint`, `lint:fix`,
   linters and the FSD plugin change *rules*, not just code, and only the wide gate
   catches that.
 - To force a transitive version (usually to close a vulnerability upstream
-  hasn't), add an `overrides` block to `package.json` — there is none today.
-  Review any you add after each update: remove it, `npm install`, `npm audit` — if
+  hasn't), add it to the `overrides` block of `package.json`, and its reason to meta
+  ADR-0012, which explains every entry there. Review them after each update: remove one, `npm install`, `npm audit` — if
   the vulnerability stays gone the override is obsolete. `npm ls <package>` shows
   which parent still pulls the old version.
 

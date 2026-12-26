@@ -10,7 +10,7 @@ import { useBlocker } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useMutation } from "urql";
-import { uploadAvatar } from "../api/upload-avatar";
+import { UploadError, uploadAvatar } from "../api/upload-avatar";
 import { type ProfileFormValues, profileFormSchema } from "../model/schema";
 import type { ProfileFormProps } from "../ui/ProfileForm";
 
@@ -25,6 +25,23 @@ const ALLOWED_AVATAR_TYPES = [
   "image/webp",
 ];
 
+const FIELDS = ["displayName", "bio", "avatarUrl"] as const;
+
+/** What the person can do about a refused or failed upload. */
+const uploadErrorText = (error: unknown): string => {
+  switch (error instanceof UploadError && error.status) {
+    case 401:
+      return m.auth_session_expired();
+    case 413:
+      return m.profile_avatar_too_large();
+    case 429:
+    case 503:
+      return m.profile_avatar_upload_busy();
+    default:
+      return m.profile_avatar_upload_error();
+  }
+};
+
 /**
  * Form logic for {@link ProfileForm}: react-hook-form setup, the avatar
  * upload handler (with its uploading state) and the dirty-field-diffed submit
@@ -35,18 +52,22 @@ export const useProfileForm = ({ profile, accessToken }: ProfileFormProps) => {
   const [, updateProfile] = useMutation(UpdateProfileDocument);
   const [uploading, setUploading] = useState(false);
   const [avatarError, setAvatarError] = useState<string>();
+  const [saveError, setSaveError] = useState<string>();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
     register,
     handleSubmit,
+    getValues,
     setValue,
     watch,
     reset,
     formState: { errors, isDirty, isSubmitting, dirtyFields },
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
-    mode: "onBlur",
+    // Not onBlur: leaving a corrected field for the Save button would remove the
+    // error line, move the button from under the pointer and lose the click.
+    mode: "onChange",
     defaultValues: {
       displayName: profile.displayName ?? "",
       bio: profile.bio ?? "",
@@ -81,15 +102,16 @@ export const useProfileForm = ({ profile, accessToken }: ProfileFormProps) => {
       setValue("avatarUrl", url, { shouldDirty: true, shouldValidate: true });
     } catch (error) {
       // The upload is a plain fetch, not a urql operation, so nothing else
-      // reports it — without this the user got a toast and the log got nothing.
+      // reports it — without this the user got a message and the log nothing.
       logError("avatar_upload_failed", error);
-      toast.error(m.profile_avatar_upload_error());
+      setAvatarError(uploadErrorText(error));
     } finally {
       setUploading(false);
     }
   };
 
-  const onSubmit = handleSubmit(async (values) => {
+  const save = async (values: ProfileFormValues, sent: ProfileFormValues) => {
+    setSaveError(undefined);
     // Only changed fields go out (omitted = unchanged on the backend). A field
     // the user emptied goes out as "" — that is how it gets cleared.
     const input: ProfileUpdateInput = {};
@@ -107,17 +129,40 @@ export const useProfileForm = ({ profile, accessToken }: ProfileFormProps) => {
 
     const result = await updateProfile({ input });
     if (result.error) {
-      toast.error(m.profile_save_error());
+      setSaveError(m.profile_save_error());
       return;
     }
     toast.success(m.profile_saved());
-    reset(values); // clear dirty state, keep current values
-  });
+    // What was saved is the new starting point. A field edited while the request
+    // was on its way keeps the newer text and stays unsaved.
+    reset(values, { keepValues: true });
+    for (const name of FIELDS) {
+      const current = getValues(name);
+      const edited = current !== sent[name];
+      setValue(name, edited ? current : values[name], {
+        shouldDirty: true,
+        shouldValidate: edited,
+      });
+    }
+  };
+
+  // The button is `aria-disabled`, not `disabled`: a disabled button drops the
+  // keyboard focus. So the submit itself is refused here, Enter in a field too.
+  const canSave = isDirty && !uploading && !isSubmitting;
+  const onSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!canSave) return;
+    const sent = { ...getValues() };
+    void handleSubmit((values) => save(values, sent))(event);
+  };
 
   // Leaving with unsaved edits asks first — in-app navigation through the
   // router, a reload or a closed tab through the browser's own prompt.
   useBlocker({
-    shouldBlockFn: () => !window.confirm(m.profile_unsaved_confirm()),
+    // The same page with another hash or search (the skip link) loses nothing.
+    shouldBlockFn: ({ current, next }) =>
+      current.pathname !== next.pathname &&
+      !window.confirm(m.profile_unsaved_confirm()),
     enableBeforeUnload: isDirty,
     disabled: !isDirty,
   });
@@ -125,10 +170,11 @@ export const useProfileForm = ({ profile, accessToken }: ProfileFormProps) => {
   return {
     register,
     errors,
-    isDirty,
+    canSave,
     isSubmitting,
     uploading,
     avatarError,
+    saveError,
     avatarUrl,
     avatarPending: !!dirtyFields.avatarUrl,
     fileInputRef,

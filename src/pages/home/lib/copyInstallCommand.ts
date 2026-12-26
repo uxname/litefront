@@ -23,6 +23,10 @@ export const copyInstallCommand = async (): Promise<void> => {
     toast.success(m.home_copy_command_success());
   } catch (error) {
     logError("clipboard_write_failed", error);
-    toast.error(m.error_unexpected());
+    // Stays until closed, with the command in it: the way out is copying by hand.
+    toast.error(m.home_copy_command_error(), {
+      description: INSTALL_COMMAND,
+      duration: Number.POSITIVE_INFINITY,
+    });
   }
 };

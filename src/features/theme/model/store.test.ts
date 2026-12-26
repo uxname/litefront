@@ -26,10 +26,6 @@ beforeEach(() => {
 
 afterEach(() => localStorage.clear());
 
-// Read, not spelled out: the meta-repo's rename script rewrites the key in the
-// store, and a literal here would be one more place to keep in step.
-const STORAGE_KEY = useThemeStore.persist.getOptions().name ?? "";
-
 describe("useThemeStore", () => {
   it("starts on the system theme", () => {
     expect(useThemeStore.getState().theme).toBe("system");
@@ -39,25 +35,6 @@ describe("useThemeStore", () => {
     useThemeStore.getState().setTheme("dark");
     expect(useThemeStore.getState().theme).toBe("dark");
     expect(document.documentElement.dataset.theme).toBe("dark");
-  });
-
-  it("migrates the pre-shadcn 'cmyk' value to light", async () => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ state: { theme: "cmyk" }, version: 0 }),
-    );
-    await useThemeStore.persist.rehydrate();
-    expect(useThemeStore.getState().theme).toBe("light");
-    expect(document.documentElement.dataset.theme).toBe("light");
-  });
-
-  it("keeps a persisted dark choice through the migration", async () => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ state: { theme: "dark" }, version: 0 }),
-    );
-    await useThemeStore.persist.rehydrate();
-    expect(useThemeStore.getState().theme).toBe("dark");
   });
 });
 
@@ -79,6 +56,24 @@ describe("resolveTheme / applyTheme", () => {
     applyTheme("system");
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(useThemeStore.getState().theme).toBe("system");
+  });
+});
+
+describe("applyTheme and transitions", () => {
+  it("repaints with transitions off, then gives them back", () => {
+    const root = document.documentElement;
+    const seen: unknown[] = [];
+    // The forced reflow is the moment the browser takes the new colours.
+    const reflow = vi
+      .spyOn(document.body, "offsetHeight", "get")
+      .mockImplementation(() => {
+        seen.push([root.dataset.theme, "themeSwitching" in root.dataset]);
+        return 0;
+      });
+    applyTheme("dark");
+    reflow.mockRestore();
+    expect(seen).toEqual([["dark", true]]);
+    expect("themeSwitching" in root.dataset).toBe(false);
   });
 });
 

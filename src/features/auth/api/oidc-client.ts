@@ -27,8 +27,10 @@ export const getOidcConfig = (): AuthProviderProps => ({
       }
     : {}),
   automaticSilentRenew: true,
+  // The library waits forever by default: a server that accepts the connection
+  // and never answers would leave the loader and the sign-in button stuck.
+  requestTimeoutInSeconds: 15,
   userStore: new WebStorageStateStore({ store: window.localStorage }),
 });
 
-export type { AuthContextProps } from "react-oidc-context";
 export { AuthProvider, useAuth } from "react-oidc-context";

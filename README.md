@@ -2,7 +2,7 @@
 
 ![Vite](https://img.shields.io/badge/Vite-8.x-blue?logo=vite&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-blue?logo=react)
-![TypeScript](https://img.shields.io/badge/TypeScript-6.x-blue?logo=typescript)
+![TypeScript](https://img.shields.io/badge/TypeScript-7.x-blue?logo=typescript)
 ![License](https://img.shields.io/badge/License-MIT-brightgreen)
 
 This is the **frontend half of [LiteStack](https://github.com/uxname/LiteStack)** — the backend
@@ -30,7 +30,7 @@ LiteFront is a lightweight and performant frontend boilerplate designed for buil
 | **Authentication**       | [react-oidc-context](https://github.com/authts/react-oidc-context) (OAuth 2.0 / OIDC)                   |
 | **Data Fetching**        | [GraphQL](https://graphql.org) with [URQL Client](https://formidable.com/open-source/urql)              |
 | **State Management**     | [Zustand](https://github.com/pmndrs/zustand)                                                            |
-| **Styling**              | [Tailwind CSS v4](https://tailwindcss.com) + [SCSS Modules](https://github.com/css-modules/css-modules)    |
+| **Styling**              | [Tailwind CSS v4](https://tailwindcss.com)                                                              |
 | **UI Components**        | [shadcn/ui](https://ui.shadcn.com/) on [Radix](https://www.radix-ui.com/) (copied into `src/shared/ui`)   |
 | **Internationalization** | [Paraglide JS](https://inlang.com/m/gerre34r/library-inlang-paraglideJs) (Type-safe)                    |
 | **Code Generation**      | [GraphQL Code Generator](https://the-guild.dev/graphql/codegen)                                         |
@@ -51,7 +51,7 @@ files in `src/` itself are entry points.
 
 ## Key Features
 
-- **Secure Authentication**: Fully integrated OIDC/OAuth 2.0 flow with PKCE, automatic token renewal, and `AuthGuard` for protected routes.
+- **Secure Authentication**: Fully integrated OIDC/OAuth 2.0 flow with PKCE, automatic token renewal, and `RequireAuth` for protected routes.
 - **Protected Routes Example**: Includes a demo `/account` route that requires authentication and displays user profile data.
 - **🌍 Type-Safe I18n**: Built-in internationalization powered by **Paraglide JS**, offering full type safety, tree-shaking, and small bundle size.
 - **Automated Type Generation**: `npm run gen` generates TypeScript types from your GraphQL schema.
@@ -62,7 +62,7 @@ files in `src/` itself are entry points.
 - **Dead Code & Dependency Analysis**: Keeps the codebase clean with **Knip** by detecting unused files, exports, and dependencies.
 - **Architectural Linting**: Strict FSD boundaries enforced by **Steiger**.
 - **Performance Debugging**: Built-in **React Scan** for debugging performance and unexpected renders in development mode.
-- **PWA Ready**: Pre-configured Vite PWA plugin for transforming the app into a Progressive Web App.
+- **PWA groundwork, switched off**: `vite.config.ts` holds a disabled Vite PWA plugin with a sample manifest. Enabling it is not enough: the build then writes the manifest but no service worker, and the page links neither, so a working PWA still needs both.
 
 ## Configuration
 
@@ -70,7 +70,7 @@ The application requires the following environment variables for the OIDC authen
 
 | Variable                 | Description                                                  | Example                                         |
 |:-------------------------|:-------------------------------------------------------------|:------------------------------------------------|
-| `VITE_OIDC_AUTHORITY`    | The URL of your OIDC provider (Logto, Auth0, Keycloak, etc.) | `https://your-app.logto.app/oidc`               |
+| `VITE_OIDC_AUTHORITY`    | The OIDC endpoint of your Logto tenant (another provider: see "Custom Authentication") | `https://your-app.logto.app/oidc`               |
 | `VITE_OIDC_CLIENT_ID`    | The Client ID of your application registered in the provider | `abc123xyz...`                                  |
 | `VITE_OIDC_REDIRECT_URI` | The callback URL where the user is redirected after login    | `http://localhost:3000/callback`                |
 | `VITE_OIDC_SCOPE`        | The scopes to request                                        | `openid profile offline_access`                 |
@@ -110,14 +110,22 @@ The env vars only tell the app *where* the provider is — register the app in t
 
 ## Custom Authentication
 
-This boilerplate uses a facade pattern for authentication located in `src/features/auth`. This architecture decouples the application from the specific OIDC library, allowing you to replace it with any other method (e.g., custom JWT/Session based auth) easily.
+Sign-in is built for **Logto** through `react-oidc-context`. Its code lives in `src/features/auth`, but
+some knowledge of Logto and of the library reaches further, so a change of provider touches more than
+one folder.
 
-To replace OIDC with your own logic:
+**Another OIDC provider** (Auth0, Keycloak, …) — besides the `VITE_OIDC_*` values:
 
-1. Open `src/features/auth/index.ts`.
-2. Remove `react-oidc-context` exports.
-3. Implement and export your own `AuthProvider` component and `useAuth` hook from this file.
-4. Update `src/app/bootstrap/AppProviders.tsx` (the isomorphic auth + GraphQL `Wrap`) to mount your provider and drop the `getOidcConfig()` injection if your new provider doesn't need it.
+1. `src/features/auth/lib/account-center.ts` builds links to Logto's own account pages (change email,
+   password, MFA, passkey), and `src/pages/account/` lists them. Point them at the pages of your
+   provider, or remove that section.
+2. `src/shared/config/csp.ts` lets the browser talk to the origin of `VITE_OIDC_AUTHORITY` only. A
+   provider that exchanges tokens on another origin (Google does) needs that origin added.
+
+**Another method** (your own JWT or session) — also replace `AuthProvider` and `useAuth` in
+`src/features/auth/index.ts` and what reads their result: `src/app/bootstrap/AppProviders.tsx`,
+`src/app/bootstrap/AuthObserver.tsx`, `src/pages/account/ui/index.tsx` and
+`src/widgets/AppShell/ui/HeaderControls.tsx`. `npm run ts:check` lists every place that is left.
 
 ## Scripts Overview
 
@@ -161,7 +169,14 @@ cp -n .env.example .env && docker compose up -d
 
 3. **GraphQL types** are already generated and committed in `src/generated/` — run `npm run gen` only after the backend schema changes.
 
-4. **Run the development server**
+4. **Compile the translations** — `src/generated/paraglide` is not in git, and until the first dev run
+   or build writes it, `npm run check` and the tests fail with "Cannot find module":
+
+    ```bash
+    npx paraglide-js compile --project ./project.inlang --outdir ./src/generated/paraglide
+    ```
+
+5. **Run the development server**
 
     ```bash
     npm run start:dev
@@ -201,11 +216,12 @@ npm run test:cov
 
 ## Error Monitoring
 
-This application uses **Sentry** for production error tracking and performance monitoring. The integration includes automatic source map uploading during the build process via `@sentry/vite-plugin`.
+This application uses **Sentry** for production error tracking (errors only: no performance traces, no session replay). The integration includes automatic source map uploading during the build process via `@sentry/vite-plugin`.
 
 To enable Sentry, configure the following environment variables:
 ```env
 VITE_SENTRY_DSN=your-sentry-dsn
+VITE_SENTRY_URL=https://your-glitchtip.example # Build time; without it source maps go to sentry.io
 VITE_SENTRY_ORG=your-sentry-org
 VITE_SENTRY_PROJECT=your-sentry-project
 VITE_SENTRY_AUTH_TOKEN=your-auth-token # Required only at build time

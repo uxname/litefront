@@ -1,6 +1,6 @@
 import { m } from "@generated/paraglide/messages";
 import { captureMessage } from "@shared/lib/sentry";
-import { Alert, AlertDescription, AlertTitle } from "@shared/ui/alert";
+import { Alert, AlertTitle } from "@shared/ui/alert";
 import { Button } from "@shared/ui/button";
 import { PageLoader } from "@shared/ui/page-loader";
 import { AlertCircle, LogIn } from "lucide-react";
@@ -14,8 +14,9 @@ export const CALLBACK_TIMEOUT_MS = 15_000;
  * The screen the OIDC provider redirects back to. The library finishes the code
  * exchange on its own and the app navigates away when it succeeds; this only
  * records that the redirect landed and holds the user on a loader meanwhile.
- * If the exchange fails — or never finishes — the user gets the reason and a
- * way to start over instead of a spinner forever.
+ * If the exchange fails — or never finishes — the user gets a way to start over
+ * instead of a spinner forever. The library's own message is untranslated and
+ * technical, so it goes to the log only (AuthObserver).
  */
 export const CallbackHandler: FC = () => {
   const auth = useAuth();
@@ -31,6 +32,15 @@ export const CallbackHandler: FC = () => {
     return <PageLoader label={m.auth_verifying()} />;
   }
 
+  // The state holds where the user was headed; the next attempt must keep it. An
+  // IdP that refused the sign-in sends it back with the refusal, and an attempt
+  // from this screen that never left has it among its arguments.
+  const failed =
+    auth.error?.source === "signinRedirect"
+      ? auth.error.args
+      : auth.error?.innerError;
+  const { state } = (failed ?? {}) as { state?: unknown };
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-muted p-4">
       <div className="w-full max-w-md space-y-4">
@@ -38,11 +48,8 @@ export const CallbackHandler: FC = () => {
         <Alert variant="destructive">
           <AlertCircle />
           <AlertTitle>{m.auth_callback_error_desc()}</AlertTitle>
-          {auth.error && (
-            <AlertDescription>{auth.error.message}</AlertDescription>
-          )}
         </Alert>
-        <Button onClick={() => void auth.signinRedirect()}>
+        <Button onClick={() => void auth.signinRedirect({ state })}>
           <LogIn />
           {m.auth_sign_in()}
         </Button>

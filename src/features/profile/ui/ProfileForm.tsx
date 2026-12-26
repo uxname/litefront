@@ -1,4 +1,5 @@
 import { m } from "@generated/paraglide/messages";
+import { Alert, AlertTitle } from "@shared/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@shared/ui/avatar";
 import { Button } from "@shared/ui/button";
 import {
@@ -11,7 +12,7 @@ import {
 import { Input } from "@shared/ui/input";
 import { Spinner } from "@shared/ui/spinner";
 import { Textarea } from "@shared/ui/textarea";
-import { ImageUp, User as UserIcon } from "lucide-react";
+import { AlertCircle, ImageUp, User as UserIcon } from "lucide-react";
 import type { FC } from "react";
 import { useProfileForm } from "../lib/useProfileForm";
 
@@ -25,14 +26,19 @@ export interface ProfileFormProps {
   accessToken?: string;
 }
 
+/** Enter in a field saves with the button off screen: its error must still be seen. */
+const showInView = (alert: HTMLElement | null) =>
+  alert?.scrollIntoView({ block: "nearest" });
+
 export const ProfileForm: FC<ProfileFormProps> = ({ profile, accessToken }) => {
   const {
     register,
     errors,
-    isDirty,
+    canSave,
     isSubmitting,
     uploading,
     avatarError,
+    saveError,
     avatarUrl,
     avatarPending,
     fileInputRef,
@@ -43,7 +49,11 @@ export const ProfileForm: FC<ProfileFormProps> = ({ profile, accessToken }) => {
   return (
     <form onSubmit={onSubmit}>
       <FieldGroup>
-        <Field orientation="horizontal" data-invalid={!!avatarError}>
+        <Field
+          orientation="horizontal"
+          className="flex-wrap"
+          data-invalid={!!avatarError}
+        >
           <Avatar className="size-16 border">
             <AvatarImage
               src={avatarUrl || undefined}
@@ -53,7 +63,7 @@ export const ProfileForm: FC<ProfileFormProps> = ({ profile, accessToken }) => {
               <UserIcon className="size-7 text-muted-foreground" />
             </AvatarFallback>
           </Avatar>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-1 basis-32 flex-col gap-1.5">
             <input
               ref={fileInputRef}
               id="avatar"
@@ -66,10 +76,12 @@ export const ProfileForm: FC<ProfileFormProps> = ({ profile, accessToken }) => {
               type="button"
               variant="outline"
               size="sm"
-              className="w-fit"
-              disabled={uploading}
+              className="h-auto min-h-8 max-w-full w-fit py-1 whitespace-normal"
+              aria-disabled={uploading}
               aria-describedby="avatar-hint"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => {
+                if (!uploading) fileInputRef.current?.click();
+              }}
             >
               {uploading ? <Spinner /> : <ImageUp />}
               {uploading
@@ -94,6 +106,7 @@ export const ProfileForm: FC<ProfileFormProps> = ({ profile, accessToken }) => {
           </FieldLabel>
           <Input
             id="displayName"
+            autoComplete="nickname"
             aria-invalid={!!errors.displayName}
             aria-describedby={
               errors.displayName ? "displayName-error" : undefined
@@ -110,6 +123,7 @@ export const ProfileForm: FC<ProfileFormProps> = ({ profile, accessToken }) => {
           <FieldLabel htmlFor="bio">{m.profile_bio()}</FieldLabel>
           <Textarea
             id="bio"
+            autoComplete="off"
             aria-invalid={!!errors.bio}
             aria-describedby={errors.bio ? "bio-error" : undefined}
             placeholder={m.profile_bio_placeholder()}
@@ -121,13 +135,20 @@ export const ProfileForm: FC<ProfileFormProps> = ({ profile, accessToken }) => {
         <div className="flex justify-end">
           <Button
             type="submit"
-            className="shadow-sm"
-            disabled={!isDirty || uploading || isSubmitting}
+            className="h-auto min-h-9 max-w-full whitespace-normal shadow-sm"
+            aria-disabled={!canSave}
           >
             {isSubmitting && <Spinner />}
             {m.profile_save()}
           </Button>
         </div>
+        {/* Below the button, so its arrival does not move the button away. */}
+        {saveError && (
+          <Alert ref={showInView} variant="destructive" className="scroll-mb-4">
+            <AlertCircle />
+            <AlertTitle>{saveError}</AlertTitle>
+          </Alert>
+        )}
       </FieldGroup>
     </form>
   );

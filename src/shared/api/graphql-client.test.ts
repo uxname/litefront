@@ -79,8 +79,7 @@ describe("createGraphQLClient", () => {
   it("sets the Authorization header when an access token is provided", () => {
     createGraphQLClient("test-token");
     const args = clientSpy.mock.calls[0][0];
-    // fetchOptions is a function so each request gets a fresh abort signal.
-    expect(args.fetchOptions()).toMatchObject({
+    expect(args.fetchOptions).toMatchObject({
       headers: { Authorization: "Bearer test-token" },
     });
   });
@@ -88,7 +87,7 @@ describe("createGraphQLClient", () => {
   it("omits the Authorization header when no access token is provided", () => {
     createGraphQLClient();
     const args = clientSpy.mock.calls[0][0];
-    expect(args.fetchOptions().headers).toEqual({});
+    expect(args.fetchOptions.headers).toEqual({});
   });
 
   it("reports a GraphQL error with the graphql source tag", () => {
@@ -127,5 +126,74 @@ describe("createGraphQLClient", () => {
         extra: expect.objectContaining({ networkError: "Failed to fetch" }),
       }),
     );
+  });
+});
+
+// Against the real client: urql puts a signal of its own over one given in
+// `fetchOptions`, so a deadline set there never fired.
+describe("a request that fails below GraphQL", () => {
+  const answer = (fetchMock: typeof fetch) => {
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    return createGraphQLClient().query("{ __typename }", {}).toPromise();
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("gives up on a silent server after the deadline, without a retry", async () => {
+    const deadline = new AbortController();
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
+    const fetchMock = vi.fn(
+      (_url, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal.addEventListener("abort", () =>
+            reject(init.signal.reason),
+          );
+        }),
+    );
+
+    const result = answer(fetchMock);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    deadline.abort(new DOMException("timed out", "TimeoutError"));
+
+    expect((await result).error?.networkError?.name).toBe("TimeoutError");
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("does not repeat a 429, and reports the request id of its header", async () => {
+    const fetchMock = vi.fn(
+      async () =>
+        new Response('{"statusCode":429,"message":"Too Many Requests"}', {
+          status: 429,
+          headers: {
+            "Content-Type": "application/json",
+            "X-Request-Id": "req-429",
+          },
+        }),
+    );
+
+    expect((await answer(fetchMock)).error?.response?.status).toBe(429);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(captureException).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        extra: expect.objectContaining({ requestId: "req-429" }),
+      }),
+    );
+  });
+
+  it("repeats a lost connection", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    const result = answer(fetchMock);
+    await vi.runAllTimersAsync();
+    expect((await result).error?.networkError?.message).toBe("Failed to fetch");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

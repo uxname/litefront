@@ -21,8 +21,7 @@
     "src/generated/**",
     "src/vite-env.d.ts",
     "src/app/strip-dangling-sourcemaps.plugin.ts",
-    "src/shared/config/**",
-    "src/shared/lib/sentry/**"
+    "src/shared/config/nitro-boot-guard.ts"
   ],
   "ignoreBinaries": [],
   "ignoreExportsUsedInFile": true,
@@ -32,8 +31,7 @@
     "@shared/*": ["./src/shared/*"],
     "@widgets/*": ["./src/widgets/*"],
     "@features/*": ["./src/features/*"],
-    "@entities/*": ["./src/entities/*"],
-    "@public/*": ["./public/*"]
+    "@entities/*": ["./src/entities/*"]
   },
   "ignoreDependencies": ["tw-animate-css"],
   "ignoreIssues": {

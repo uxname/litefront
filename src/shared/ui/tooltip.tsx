@@ -3,7 +3,8 @@ import { Tooltip as TooltipPrimitive } from "radix-ui";
 import * as React from "react";
 
 function TooltipProvider({
-  delayDuration = 0,
+  // Local change: 300 ms, so a pointer passing over does not flash hints.
+  delayDuration = 300,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
   return (

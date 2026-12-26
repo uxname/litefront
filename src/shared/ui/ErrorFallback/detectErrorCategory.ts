@@ -7,6 +7,7 @@ import {
 /**
  * The category a backend error code stands for, or `undefined` for a code that
  * names no category of ours (`BAD_USER_INPUT`, anything a future backend adds).
+ * `TOO_MANY_REQUESTS` is SERVER for its advice: wait a few minutes.
  */
 const categoryOfCode = (code: unknown): ErrorCategory | undefined => {
   switch (code) {
@@ -15,7 +16,13 @@ const categoryOfCode = (code: unknown): ErrorCategory | undefined => {
     case "FORBIDDEN":
       return ErrorCategory.ACCESS;
     case "INTERNAL_SERVER_ERROR":
+    case "SERVICE_UNAVAILABLE":
+    case "TOO_MANY_REQUESTS":
       return ErrorCategory.SERVER;
+    // Their texts hold sizes, which the message rules would read as statuses.
+    case "BAD_REQUEST":
+    case "PAYLOAD_TOO_LARGE":
+      return ErrorCategory.UNKNOWN;
     default:
       return undefined;
   }
@@ -45,8 +52,24 @@ const categoryFromGraphQLErrors = (error: Error): ErrorCategory | undefined => {
   return undefined;
 };
 
+/**
+ * The category of a refusal from in front of GraphQL (the rate limiter, a proxy).
+ * urql reports it as "[Network] Too Many Requests", which the message rules would
+ * call a lost connection, but it keeps the HTTP response next to it.
+ */
+const categoryFromResponse = (error: Error): ErrorCategory | undefined => {
+  const status = (error as { response?: { status?: unknown } | null }).response
+    ?.status;
+  if (typeof status !== "number") return undefined;
+  if (status === 401) return ErrorCategory.AUTH;
+  if (status === 403) return ErrorCategory.ACCESS;
+  if (status === 429 || status >= 500) return ErrorCategory.SERVER;
+  return undefined;
+};
+
 export const detectErrorCategory = (error: Error): ErrorCategory => {
-  const stated = categoryFromGraphQLErrors(error);
+  const stated =
+    categoryFromGraphQLErrors(error) ?? categoryFromResponse(error);
   if (stated) return stated;
 
   // Everything that is not a coded GraphQL error — OIDC failures, render

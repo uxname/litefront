@@ -1,4 +1,5 @@
 import { CallbackHandler } from "@features/auth";
+import { m } from "@generated/paraglide/messages";
 import { createFileRoute } from "@tanstack/react-router";
 
 interface CallbackSearch {
@@ -14,6 +15,12 @@ export const Route = createFileRoute("/callback")({
     code: typeof search.code === "string" ? search.code : undefined,
     state: typeof search.state === "string" ? search.state : undefined,
     iss: typeof search.iss === "string" ? search.iss : undefined,
+  }),
+  head: () => ({
+    meta: [
+      { title: m.meta_callback_title() },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
   }),
   component: CallbackHandler,
 });

@@ -9,6 +9,7 @@ import {
   Mail,
   Smartphone,
 } from "lucide-react";
+import type { CombinedError } from "urql";
 
 /** A single row in the Logto-managed "Account & security" list. */
 export interface SecurityAction {
@@ -56,6 +57,13 @@ const lookup = (action?: string): (() => string) | undefined =>
   action && Object.hasOwn(CHANGE_MESSAGES, action)
     ? CHANGE_MESSAGES[action]
     : undefined;
+
+/**
+ * Did the backend refuse the token? Asking again with it gives the same answer:
+ * only a new sign-in helps.
+ */
+export const isSessionExpired = (error: CombinedError): boolean =>
+  error.graphQLErrors.some((e) => e.extensions?.code === "UNAUTHENTICATED");
 
 /** The backend `me` record, when loaded. */
 type Me = MeQuery["me"];
@@ -110,19 +118,15 @@ export const resolveEmailVerified = (
     : undefined;
 
 /**
- * Format the backend `createdAt` timestamp as a `YYYY-MM-DD` string, or
+ * Format the backend `createdAt` timestamp as a date in the active locale, or
  * `undefined` when there is no value to format.
- *
- * `toISOString` is always UTC and always this shape, so the server and the
- * client render the same text whatever their locale and timezone are — a
- * locale-aware formatter would mismatch on hydration.
  */
 export const formatMemberSince = (
   createdAt: Me["createdAt"] | null | undefined,
 ): string | undefined => {
   if (!createdAt) return undefined;
   const date = new Date(String(createdAt));
-  // Guard against an unparseable timestamp (toISOString would throw on it).
+  // Guard against an unparseable timestamp (format() would throw on it).
   if (Number.isNaN(date.getTime())) return undefined;
   // UTC: the stored instant's calendar day, the same for every viewer.
   return new Intl.DateTimeFormat(getLocale(), {

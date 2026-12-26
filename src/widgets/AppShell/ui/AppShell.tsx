@@ -13,7 +13,7 @@ export const AppShell: FC<{ children: ReactNode }> = ({ children }) => (
   <div className="relative flex min-h-screen flex-col bg-muted selection:bg-primary/10 selection:text-primary">
     <a
       href="#content"
-      className="sr-only z-[60] rounded-md bg-background px-4 py-2 text-sm font-medium shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="sr-only z-[60] rounded-md bg-background px-4 py-2 text-sm font-medium shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
     >
       {m.skip_to_content()}
     </a>
@@ -28,7 +28,7 @@ export const AppShell: FC<{ children: ReactNode }> = ({ children }) => (
     </div>
 
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/70 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex min-h-16 max-w-7xl items-center px-4 py-2 sm:px-6 lg:px-8">
         <Header />
       </div>
     </header>
@@ -49,15 +49,18 @@ export const AppShell: FC<{ children: ReactNode }> = ({ children }) => (
         >
           L
         </span>
-        <span className="font-semibold text-foreground">{m.app_name()}</span>
-        <span>© {new Date().getFullYear()}</span>
+        <span translate="no" className="font-semibold text-foreground">
+          {m.app_name()}
+        </span>
+        {/* Around New Year the server and the visitor may live in different years. */}
+        <span suppressHydrationWarning>© {new Date().getFullYear()}</span>
       </div>
-      <nav className="flex gap-6">
+      <nav className="flex flex-wrap justify-center gap-x-6">
         <a
           href="https://github.com/uxname/litefront"
           target="_blank"
           rel="noreferrer"
-          className="flex items-center gap-2 rounded-md outline-none transition-colors hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="flex items-center gap-2 rounded-md py-2 outline-none transition-colors hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring"
         >
           <Code2 className="size-4" /> GitHub
         </a>
@@ -65,9 +68,9 @@ export const AppShell: FC<{ children: ReactNode }> = ({ children }) => (
           href="https://feature-sliced.design/"
           target="_blank"
           rel="noreferrer"
-          className="flex items-center gap-2 rounded-md outline-none transition-colors hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="flex items-center gap-2 rounded-md py-2 outline-none transition-colors hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring"
         >
-          <Layers className="size-4" /> {m.home_footer_docs()}
+          <Layers className="size-4" /> Feature-Sliced Design
         </a>
       </nav>
     </footer>

@@ -10,9 +10,19 @@ const REQUEST_TIMEOUT_MS = 15_000;
 // concern from the per-request deadline above, so it gets its own constant.
 const RETRY_MAX_DELAY_MS = 15_000;
 
+// Not through `fetchOptions`: urql overwrites a signal given there with its own.
+const fetchWithTimeout: typeof fetch = (input, init) => {
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  return fetch(input, {
+    ...init,
+    signal: init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
+  });
+};
+
 export const createGraphQLClient = (accessToken?: string): Client => {
   return new Client({
     url: env.VITE_GRAPHQL_API_URL,
+    fetch: fetchWithTimeout,
     exchanges: [
       // Normalized cache: entities are keyed by id, so a mutation returning an
       // updated Profile patches every query holding it (e.g. `me`) automatically.
@@ -41,6 +51,9 @@ export const createGraphQLClient = (accessToken?: string): Client => {
               networkError: error.networkError
                 ? error.networkError.message
                 : undefined,
+              // A refusal from in front of GraphQL (429, 503) has the id only here.
+              requestId:
+                error.response?.headers?.get("X-Request-Id") ?? undefined,
             },
           });
         },
@@ -53,19 +66,18 @@ export const createGraphQLClient = (accessToken?: string): Client => {
         maxDelayMs: RETRY_MAX_DELAY_MS,
         randomDelay: true,
         maxNumberAttempts: 3,
-        // Retry only network-level failures; GraphQL/business errors are not retried.
-        retryIf: (error) => Boolean(error?.networkError),
+        // Retry only network-level failures; GraphQL/business errors are not
+        // retried. Neither is a 429, where a retry spends more of the same budget,
+        // nor a timeout: three of them would keep the user waiting for a minute.
+        retryIf: (error) =>
+          Boolean(error?.networkError) &&
+          error.response?.status !== 429 &&
+          error.networkError?.name !== "TimeoutError",
       }),
       fetchExchange,
     ],
-    // A function (not a static object) so every request gets a *fresh* abort
-    // signal. The client is memoized for the whole session (per access token),
-    // so a single shared AbortSignal.timeout would fire once and then abort
-    // every later request on that client.
-    fetchOptions: () => {
-      const headers: Record<string, string> = {};
-      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-      return { headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) };
+    fetchOptions: {
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
     },
     requestPolicy: "cache-and-network",
   });

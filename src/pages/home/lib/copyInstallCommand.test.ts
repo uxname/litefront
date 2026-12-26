@@ -79,7 +79,10 @@ describe("copyInstallCommand", () => {
     await expect(copyInstallCommand()).resolves.toBeUndefined();
 
     expect(successMock).not.toHaveBeenCalled();
-    expect(errorMock).toHaveBeenCalledWith("error_unexpected");
+    expect(errorMock).toHaveBeenCalledWith(
+      "home_copy_command_error",
+      expect.objectContaining({ description: INSTALL_COMMAND }),
+    );
     expect(logErrorMock).toHaveBeenCalledWith("clipboard_write_failed", denied);
   });
 
@@ -89,7 +92,10 @@ describe("copyInstallCommand", () => {
     await expect(copyInstallCommand()).resolves.toBeUndefined();
 
     expect(successMock).not.toHaveBeenCalled();
-    expect(errorMock).toHaveBeenCalledWith("error_unexpected");
+    expect(errorMock).toHaveBeenCalledWith(
+      "home_copy_command_error",
+      expect.objectContaining({ description: INSTALL_COMMAND }),
+    );
     expect(logErrorMock).toHaveBeenCalledTimes(1);
   });
 });

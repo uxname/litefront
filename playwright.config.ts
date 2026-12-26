@@ -10,8 +10,8 @@ config({ quiet: true });
 /* E2E runs the app on a port of its own, never the dev port from `.env`. Two
    failures come from sharing that port: whatever else is listening gets tested
    instead of the app, or — once reuse is off — an ordinary `npm run start:dev`
-   blocks the pre-push gate. Override with E2E_PORT if 3100 is taken too. */
-const e2ePort = Number(process.env.E2E_PORT) || 3100;
+   blocks the pre-push gate. Override with E2E_PORT if 3110 is taken too. */
+const e2ePort = Number(process.env.E2E_PORT) || 3110;
 const e2eBaseURL = `http://localhost:${e2ePort}`;
 
 /**

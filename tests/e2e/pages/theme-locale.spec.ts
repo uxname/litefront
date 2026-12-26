@@ -18,6 +18,10 @@ test.describe("Theme toggle", () => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    // The browser's own toolbar follows the OS too: one colour per scheme.
+    await expect(page.locator('meta[name="theme-color"][media]')).toHaveCount(
+      2,
+    );
   });
 
   test("sets the picked theme and persists it across reload", async ({
@@ -37,6 +41,22 @@ test.describe("Theme toggle", () => {
     // The choice must outlive a full reload (zustand persist + applyTheme).
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    // The toolbar takes the picked theme, not the light one of the OS — and the
+    // very colour the page is painted with.
+    const toolbar = page.locator('meta[name="theme-color"]');
+    await expect(toolbar).toHaveCount(1);
+    const [meta, background] = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement("i"));
+      probe.style.color =
+        document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+          ?.content ?? "";
+      return [
+        getComputedStyle(probe).color,
+        getComputedStyle(document.body).backgroundColor,
+      ];
+    });
+    expect(meta).toBe(background);
   });
 });
 

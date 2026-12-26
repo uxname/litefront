@@ -62,12 +62,16 @@ describe("uploadAvatar", () => {
       vi.fn().mockResolvedValue({
         ok: false,
         status: 413,
-        json: async () => ({ statusCode: 413, message: "file too large" }),
+        json: async () => ({
+          statusCode: 413,
+          message: "file too large",
+          requestId: "req-1",
+        }),
       }),
     );
 
     await expect(uploadAvatar(makeFile())).rejects.toThrow(
-      "Upload failed with status 413: file too large",
+      "Upload failed with status 413: file too large (request req-1)",
     );
   });
 

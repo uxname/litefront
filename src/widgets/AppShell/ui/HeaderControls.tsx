@@ -2,6 +2,7 @@ import { signOut, useAuth } from "@features/auth";
 import { LocaleSwitcher } from "@features/locale";
 import { ThemeToggle } from "@features/theme";
 import { m } from "@generated/paraglide/messages";
+import { confirmLeave } from "@shared/lib/confirm-leave";
 import { captureMessage } from "@shared/lib/sentry";
 import { Avatar, AvatarFallback, AvatarImage } from "@shared/ui/avatar";
 import { Button } from "@shared/ui/button";
@@ -12,9 +13,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@shared/ui/dropdown-menu";
+import { Spinner } from "@shared/ui/spinner";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, LogIn, LogOut, Settings, User } from "lucide-react";
-import { FC } from "react";
+import { type FC, useState } from "react";
 
 /**
  * Right-hand control cluster of the {@link Header}: locale switcher, theme
@@ -28,18 +30,27 @@ import { FC } from "react";
  */
 export const HeaderControls: FC = () => {
   const auth = useAuth();
+  const [signingIn, setSigningIn] = useState(false);
 
   // Plain functions on purpose: `auth` is a new object on every context change,
-  // so useCallback(…, [auth]) never reused anything — and the React Compiler
-  // (vite.config.ts) memoizes handlers on its own.
-  const handleSignIn = () => {
-    // Remember the current location so the post-login callback returns here.
-    void auth.signinRedirect({
-      state: { returnTo: window.location.pathname + window.location.search },
-    });
+  // so useCallback(…, [auth]) never reused anything.
+  const handleSignIn = async () => {
+    if (signingIn) return;
+    setSigningIn(true);
+    try {
+      // Remember the current location so the post-login callback returns here.
+      await auth.signinRedirect({
+        state: { returnTo: window.location.pathname + window.location.search },
+      });
+    } finally {
+      // Reached only when the page was not left: AuthObserver says why.
+      setSigningIn(false);
+    }
   };
 
   const handleSignOut = () => {
+    // Ask here: signing out unmounts the form before its own guard can.
+    if (!confirmLeave()) return;
     captureMessage("Auth: sign-out initiated", { level: "info" });
     void signOut(auth);
   };
@@ -47,7 +58,7 @@ export const HeaderControls: FC = () => {
   const email = auth.user?.profile.email;
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5">
       <LocaleSwitcher />
       <ThemeToggle />
 
@@ -61,7 +72,8 @@ export const HeaderControls: FC = () => {
                   <User className="size-3 text-muted-foreground" />
                 </AvatarFallback>
               </Avatar>
-              <span className="max-w-30 truncate text-xs font-semibold">
+              {/* On phones the avatar is enough: the email is hidden visually only. */}
+              <span className="sr-only text-xs font-semibold sm:not-sr-only sm:max-w-30 sm:truncate">
                 {email || m.profile_fallback_name()}
               </span>
               {/* Not aria-label: the visible email must stay in the name (WCAG 2.5.3). */}
@@ -87,8 +99,8 @@ export const HeaderControls: FC = () => {
         // While auth is still loading a signed-in user briefly sees this button
         // too: the server renders signed-out (NeutralAuthProvider), and the
         // first client paint must match it or hydration fails.
-        <Button size="sm" onClick={handleSignIn}>
-          <LogIn />
+        <Button size="sm" aria-disabled={signingIn} onClick={handleSignIn}>
+          {signingIn ? <Spinner /> : <LogIn />}
           {m.auth_sign_in()}
         </Button>
       )}

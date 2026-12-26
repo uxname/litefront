@@ -16,3 +16,14 @@ export const sentryTags = (source: TagSource) => ({
   environment: source.VITE_APP_ENV || source.MODE,
   release: source.VITE_APP_VERSION || "development",
 });
+
+/**
+ * What the SDK may collect on its own. Its v11 defaults send the visitor's IP
+ * address, every cookie and every request header (Referer can hold an OIDC code).
+ */
+export const dataCollection = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: { request: { allow: ["user-agent"] }, response: false },
+  httpBodies: [],
+};

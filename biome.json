@@ -50,16 +50,10 @@
       "style": {
         "noNonNullAssertion": "off",
         "useImportType": "off"
-      },
-      "suspicious": {
-        "noPrototypeBuiltins": "off"
       }
     }
   },
   "javascript": {
-    "parser": {
-      "unsafeParameterDecoratorsEnabled": true
-    },
     "formatter": {
       "quoteStyle": "double"
     }

@@ -13,10 +13,23 @@ interface UploadedFile {
   key: string;
 }
 
-/** Backend REST error envelope (`internal/httperr`): `{ statusCode, message }`. */
+/** Backend REST error envelope (`internal/httperr`): `{ statusCode, message, requestId }`. */
 interface UploadErrorBody {
   statusCode?: number;
   message?: string;
+  /** The id on the backend's log lines of this request. */
+  requestId?: string;
+}
+
+/** The backend answered and refused; `status` is its HTTP code. */
+export class UploadError extends Error {
+  readonly status: number;
+
+  constructor(status: number, detail: string) {
+    super(`Upload failed with status ${status}${detail}`);
+    this.name = "UploadError";
+    this.status = status;
+  }
 }
 
 /** Abort the upload if the backend hangs, so the form never stays stuck. */
@@ -54,10 +67,11 @@ export const uploadAvatar = async (
     try {
       const errorBody = (await response.json()) as UploadErrorBody;
       if (errorBody?.message) detail = `: ${errorBody.message}`;
+      if (errorBody?.requestId) detail += ` (request ${errorBody.requestId})`;
     } catch {
       // Non-JSON / empty error body — fall back to the status code alone.
     }
-    throw new Error(`Upload failed with status ${response.status}${detail}`);
+    throw new UploadError(response.status, detail);
   }
 
   const files = (await response.json()) as UploadedFile[];

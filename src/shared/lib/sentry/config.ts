@@ -1,7 +1,7 @@
 import * as Sentry from "@sentry/react";
 import { env } from "@shared/config";
 import { scrubEvent } from "./scrub";
-import { sentryTags } from "./tags";
+import { dataCollection, sentryTags } from "./tags";
 
 export const initSentry = () => {
   if (!env.VITE_SENTRY_DSN) {
@@ -17,6 +17,7 @@ export const initSentry = () => {
   Sentry.init({
     dsn: env.VITE_SENTRY_DSN,
     ...sentryTags(env),
+    dataCollection,
 
     // Query strings and fragments (OIDC code/state, tokens) never leave.
     beforeSend: scrubEvent,

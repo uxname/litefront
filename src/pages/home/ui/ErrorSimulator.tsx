@@ -15,11 +15,11 @@ export const ErrorSimulator: FC = () => {
         aria-hidden="true"
         className="absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-destructive to-warning"
       />
-      <Badge className="bg-destructive/10 font-bold text-destructive uppercase">
+      <Badge className="bg-destructive/10 font-bold whitespace-normal text-destructive uppercase">
         <Bug /> {m.home_error_boundary_badge()}
       </Badge>
 
-      <div className="space-y-1 text-center">
+      <div className="w-full space-y-1 text-center">
         <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
           {m.home_debug_tool()}
         </p>

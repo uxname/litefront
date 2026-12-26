@@ -66,6 +66,29 @@ test.describe("Account/Profile Page", () => {
     ).toBeVisible();
   });
 
+  test("offers a new sign-in when the backend refuses the token", async ({
+    page,
+  }) => {
+    await authenticate(page);
+    await page.route("**/graphql**", (route) =>
+      route.fulfill({
+        json: {
+          data: null,
+          errors: [{ message: "no", extensions: { code: "UNAUTHENTICATED" } }],
+        },
+      }),
+    );
+
+    await page.goto("/account");
+
+    const alert = page.getByRole("alert");
+    await expect(alert).toContainText(/session has expired/i);
+    await expect(alert.getByRole("button", { name: /sign in/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /try again/i })).toHaveCount(
+      0,
+    );
+  });
+
   test("saves profile changes", async ({ page }) => {
     await authenticate(page);
     await stubGraphQL(page);

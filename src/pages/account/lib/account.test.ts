@@ -1,8 +1,10 @@
+import { CombinedError } from "urql";
 import { describe, expect, it } from "vitest";
 import {
   accountChangeMessage,
   buildSecurityActions,
   formatMemberSince,
+  isSessionExpired,
   resolveAvatarUrl,
   resolveDisplayName,
   resolveEmail,
@@ -44,6 +46,21 @@ describe("accountChangeMessage", () => {
 
   it('takes show_success="false" as no success', () => {
     expect(accountChangeMessage("false", "email")).toBeNull();
+  });
+});
+
+describe("isSessionExpired", () => {
+  const withCode = (code: string) =>
+    new CombinedError({
+      graphQLErrors: [{ message: "x", extensions: { code } }],
+    });
+
+  it("is true only for a refused token, not for an outage", () => {
+    expect(isSessionExpired(withCode("UNAUTHENTICATED"))).toBe(true);
+    expect(isSessionExpired(withCode("SERVICE_UNAVAILABLE"))).toBe(false);
+    expect(
+      isSessionExpired(new CombinedError({ networkError: new Error("down") })),
+    ).toBe(false);
   });
 });
 

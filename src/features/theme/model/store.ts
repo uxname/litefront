@@ -21,9 +21,14 @@ export const resolveTheme = (theme: Theme): "light" | "dark" => {
 
 /** Paint a theme: index.css keys the dark tokens off `data-theme` on <html>. */
 export const applyTheme = (theme: Theme): void => {
-  if (typeof document !== "undefined") {
-    document.documentElement.dataset.theme = resolveTheme(theme);
-  }
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  // Transitions off for this one repaint (index.css): otherwise the background
+  // changes at once and everything with a transition catches up later.
+  root.dataset.themeSwitching = "";
+  root.dataset.theme = resolveTheme(theme);
+  void document.body.offsetHeight; // apply the new colours before they come back
+  delete root.dataset.themeSwitching;
 };
 
 /**
@@ -48,14 +53,8 @@ export const useThemeStore = create<ThemeStore>()(
     }),
     {
       name: "litefront-theme",
-      // v0 stored daisyUI theme names; "cmyk" was the light one.
+      // Kept at 1: another number would drop the choice saved by today's users.
       version: 1,
-      migrate: (persisted) => {
-        const state = persisted as { theme?: string };
-        return {
-          theme: state.theme === "dark" ? "dark" : "light",
-        } as ThemeStore;
-      },
       // Skip automatic hydration: under SSR the store must render its default
       // ("system") on the first client paint to match the server (so the toggle
       // icon doesn't trigger a hydration mismatch). The persisted value is

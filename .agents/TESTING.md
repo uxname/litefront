@@ -67,7 +67,7 @@ npx playwright test tests/e2e/health.spec.ts    # one file
 npx playwright test -g "login works"            # one test by name
 ```
 
-- Specs live in `tests/e2e`; base URL is `http://localhost:3100` (`E2E_PORT` to move it).
+- Specs live in `tests/e2e`; base URL is `http://localhost:3110` (`E2E_PORT` to move it).
 - Playwright always builds and starts `npm run start:prod` itself via `webServer`, on
   that dedicated port — it never reuses a running server, so the suite always measures
   the production build, and your dev server on `:3000` can keep running.

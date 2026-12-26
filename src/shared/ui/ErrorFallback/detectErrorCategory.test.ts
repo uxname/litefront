@@ -105,10 +105,14 @@ describe("detectErrorCategory", () => {
       ["UNAUTHENTICATED", ErrorCategory.AUTH],
       ["FORBIDDEN", ErrorCategory.ACCESS],
       ["INTERNAL_SERVER_ERROR", ErrorCategory.SERVER],
+      ["SERVICE_UNAVAILABLE", ErrorCategory.SERVER],
+      ["TOO_MANY_REQUESTS", ErrorCategory.SERVER],
+      ["BAD_REQUEST", ErrorCategory.UNKNOWN],
+      ["PAYLOAD_TOO_LARGE", ErrorCategory.UNKNOWN],
     ])("maps the backend code %s", (code, category) => {
       expect(
         detectErrorCategory(
-          gqlError("[GraphQL] whatever", {
+          gqlError("[GraphQL] request body of 500 bytes", {
             graphQLErrors: [{ extensions: { code } }],
           }),
         ),
@@ -168,6 +172,20 @@ describe("detectErrorCategory", () => {
           }),
         ),
       ).toBe(ErrorCategory.AUTH);
+    });
+
+    // A refusal from in front of GraphQL is no lost connection: the server answered.
+    it.each([
+      [401, ErrorCategory.AUTH],
+      [403, ErrorCategory.ACCESS],
+      [429, ErrorCategory.SERVER],
+      [503, ErrorCategory.SERVER],
+      [200, ErrorCategory.NETWORK],
+    ])("reads the HTTP status %i of a refused request", (status, category) => {
+      const error = Object.assign(new Error("[Network] Refused"), {
+        response: { status },
+      });
+      expect(detectErrorCategory(error)).toBe(category);
     });
 
     it("does not throw on malformed fields", () => {

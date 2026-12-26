@@ -1,6 +1,8 @@
-import { useAuth } from "@features/auth";
+import { endLocalSession, useAuth } from "@features/auth";
+import { m } from "@generated/paraglide/messages";
 import { logError } from "@shared/lib/logger";
 import { setUser } from "@shared/lib/sentry";
+import { toast } from "@shared/ui/sonner";
 import { type FC, useEffect } from "react";
 
 /**
@@ -25,8 +27,14 @@ export const AuthObserver: FC = () => {
   const auth = useAuth();
 
   useEffect(() => {
-    if (auth.error) {
-      logError("auth_error", auth.error);
+    if (!auth.error) return;
+    // The wrapper also carries the call's arguments, and those of a failed
+    // sign-out hold the ID token: only the original error may leave.
+    logError("auth_error", auth.error.innerError ?? auth.error);
+    // The one failure with no screen of its own: the button that started it
+    // stays where it was, so without a message nothing seems to happen.
+    if (auth.error.source === "signinRedirect") {
+      toast.error(m.auth_sign_in_error());
     }
   }, [auth.error]);
 
@@ -48,12 +56,12 @@ export const AuthObserver: FC = () => {
     if (!auth.user) return;
     const onStorage = (e: StorageEvent) => {
       if (e.key?.startsWith("oidc.user:") && e.newValue === null) {
-        void auth.removeUser();
+        void endLocalSession(auth);
       }
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, [auth.user, auth.removeUser]);
+  }, [auth]);
 
   useEffect(() => {
     if (auth.user) {

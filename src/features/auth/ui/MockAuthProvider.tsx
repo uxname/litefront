@@ -52,7 +52,6 @@ export const MockAuthProvider: FC<MockAuthProviderProps> = ({ children }) => {
       : undefined,
     signoutRedirect: async () => {
       localStorage.removeItem("isTestAuthenticated");
-      sessionStorage.setItem("__logged_out__", "true");
       setIsAuthenticated(false);
     },
   });

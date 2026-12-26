@@ -63,7 +63,6 @@ export default defineConfig(async (): Promise<UserConfig> => {
         // ("src"), so this writes to src/generated/routeTree.gen.ts.
         router: {
           generatedRouteTree: "generated/routeTree.gen.ts",
-          autoCodeSplitting: true,
           quoteStyle: "double",
           semicolons: false,
         },
@@ -125,13 +124,11 @@ export default defineConfig(async (): Promise<UserConfig> => {
         strategy: ["cookie", "localStorage", "preferredLanguage", "baseLocale"],
       }),
       ViteImageOptimizer(),
-      react({
-        babel: {
-          plugins: ["babel-plugin-react-compiler"],
-        },
-      }),
+      react(),
       VitePWA({
-        disable: true, // enable when PWA is needed
+        // `false` alone gives no PWA: the SSR build writes a manifest but no
+        // service worker, and nothing links them (README, "Key Features").
+        disable: true,
         registerType: "autoUpdate",
         includeAssets: ["favicon.ico", "apple-touch-icon.png"],
         manifest: {
@@ -174,11 +171,5 @@ export default defineConfig(async (): Promise<UserConfig> => {
           template: "flamegraph",
         }),
     ].filter(Boolean),
-    css: {
-      modules: {
-        // Applies to *.module.css (the project has none today).
-        localsConvention: "camelCaseOnly",
-      },
-    },
   };
 });

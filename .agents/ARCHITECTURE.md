@@ -108,7 +108,7 @@ Cross-slice imports go through `index.ts`. Reaching into `…/model/store` from 
 slice is a boundary violation even when it type-checks.
 
 Path aliases (`tsconfig.json`): `@shared/*`, `@entities/*`, `@features/*`,
-`@widgets/*`, `@pages/*`, `@generated/*`, `@public/*`. `knip.json` duplicates this
+`@widgets/*`, `@pages/*`, `@generated/*`. `knip.json` duplicates this
 list — add new aliases to both or knip reports phantom dead code.
 
 ## How to add things
@@ -116,11 +116,12 @@ list — add new aliases to both or knip reports phantom dead code.
 - **A page/route** → `src/routes/<name>.tsx` with `createFileRoute` and `head()`
   (title + description + `robots` for private pages); put the component in
   `src/pages/<name>/`. The route tree (`src/generated/routeTree.gen.ts`) is generated
-  by the Start plugin on dev/build — never edit it.
-- **A protected page** → mark the route `ssr: false` and guard **inside the
-  component** with `useAuth()`. There is no server session and no `context.auth` on
-  the router; `beforeLoad` + `context.auth` was removed. Remember the return
-  location as `pathname + search` (an absolute URL breaks `history.replace`).
+  by the Start plugin on dev/build — never edit it. Add the path to the `ROUTES`
+  lists of `tests/e2e/a11y.spec.ts` and `tests/e2e/agent-screens.spec.ts`: nothing
+  fails when a page is missing there, it just goes unchecked.
+- **A protected page** → mark the route `ssr: false` and wrap the page's content
+  in `RequireAuth` (`@features/auth`). There is no server session and no `context.auth` on
+  the router; `beforeLoad` + `context.auth` was removed.
 - **A shared UI component** → `npx shadcn add <name>` writes `src/shared/ui/<name>.tsx`;
   finish it as a [*trio*](./TESTING.md#the-trio-rule), which also gives the directory
   shape for a component of our own. Tokens and the CLI's quirks: [DESIGN.md](./DESIGN.md).
@@ -136,5 +137,14 @@ list — add new aliases to both or knip reports phantom dead code.
   to urql's own `useQuery({ query: MeDocument })` / `useMutation(UpdateProfileDocument)`
   and data and variables are inferred from it. Do that from the slice's `api/` or
   `lib/` segment, never directly in `ui/`.
+- **A GraphQL subscription** → not wired yet; the backend serves them, this client does
+  not. The first one needs the `graphql-ws` package, urql's `subscriptionExchange` in
+  `src/shared/api/graphql-client.ts` with the access token in `connection_init`, and the
+  API's `ws(s)://` origin in `connect-src` (`src/shared/config/csp.ts`) — an `https:`
+  source does not allow `wss:`.
+- **An environment variable** → `runtimeShape` in `src/shared/config/env.ts`,
+  `.env.example`, both compose files (`npm run compose:check` compares them) and
+  `PUBLISHED_KEYS` in `src/shared/config/runtime-config.test.ts`. A value the backend
+  must agree on also goes to the meta-repo's `docs/ENV-CONTRACT.md`.
 
 Code style and TypeScript conventions: [CODING_STANDARDS.md](./CODING_STANDARDS.md).

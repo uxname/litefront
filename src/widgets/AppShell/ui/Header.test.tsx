@@ -30,6 +30,7 @@ const baseAuth = {
   signoutRedirect: vi.fn(),
   revokeTokens: vi.fn(async () => {}),
   removeUser: vi.fn(async () => {}),
+  events: { addUserLoaded: vi.fn() },
 };
 
 /**
@@ -96,6 +97,30 @@ describe("Header", () => {
     );
   });
 
+  it("sends one sign-in while the first is on its way", async () => {
+    const user = userEvent.setup();
+    let fail: () => void = () => {};
+    const signinRedirect = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          fail = resolve;
+        }),
+    );
+    mockedUseAuth.mockReturnValue({ ...baseAuth, signinRedirect } as never);
+    renderHeader();
+    const signIn = await screen.findByRole("button", { name: /auth_sign_in/ });
+    await user.click(signIn);
+    expect(signIn).toHaveAttribute("aria-disabled", "true");
+    signIn.click();
+    expect(signinRedirect).toHaveBeenCalledOnce();
+
+    // The page was not left: the button works again.
+    fail();
+    await waitFor(() =>
+      expect(signIn).toHaveAttribute("aria-disabled", "false"),
+    );
+  });
+
   it("renders the sign-in (logged-out) view while auth is loading", async () => {
     // During `isLoading` the controls render the logged-out sign-in button, so
     // the first client paint matches the server's unauthenticated SSR render
@@ -150,6 +175,29 @@ describe("Header", () => {
     );
     await waitFor(() => expect(signoutRedirect).toHaveBeenCalledOnce());
     expect(removeUser).toHaveBeenCalledOnce();
+  });
+
+  it("does not sign out when unsaved edits are to be kept", async () => {
+    const user = userEvent.setup();
+    const removeUser = vi.fn(async () => {});
+    mockedUseAuth.mockReturnValue({
+      ...baseAuth,
+      isAuthenticated: true,
+      user: { profile: { email: "jane@example.com" } },
+      removeUser,
+    } as never);
+    const guard = (e: Event) => e.preventDefault();
+    window.addEventListener("beforeunload", guard);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderHeader();
+    await openProfileMenu(user);
+    await user.click(
+      await screen.findByRole("menuitem", { name: "auth_logout" }),
+    );
+    window.removeEventListener("beforeunload", guard);
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(removeUser).not.toHaveBeenCalled();
+    confirm.mockRestore();
   });
 
   it("links to the account page from the profile dropdown", async () => {

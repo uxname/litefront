@@ -1,5 +1,17 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
+/** Serious and critical axe violations of what the page shows now. */
+const blockingViolations = async (page: Page) => {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  return violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map((v) => ({
+      rule: v.id,
+      help: v.help,
+      nodes: v.nodes.map((n) => `${n.target.join(" ")}: ${n.failureSummary}`),
+    }));
+};
 
 /**
  * Automated accessibility pass: every route, in both themes, must have no
@@ -33,17 +45,19 @@ for (const theme of ["light", "dark"] as const) {
       await page.waitForLoadState("networkidle");
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 
-      const { violations } = await new AxeBuilder({ page }).analyze();
-      const blocking = violations
-        .filter((v) => v.impact === "serious" || v.impact === "critical")
-        .map((v) => ({
-          rule: v.id,
-          help: v.help,
-          nodes: v.nodes.map(
-            (n) => `${n.target.join(" ")}: ${n.failureSummary}`,
-          ),
-        }));
-      expect(blocking).toEqual([]);
+      expect(await blockingViolations(page)).toEqual([]);
     });
   }
 }
+
+// The crash screen replaces the whole document, <html> included: React drops the
+// language and the title with it.
+test("the crash screen keeps the language and a title", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: /crash application/i }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page).toHaveTitle("Something went wrong | LiteFront");
+  expect(await blockingViolations(page)).toEqual([]);
+});

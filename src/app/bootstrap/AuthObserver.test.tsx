@@ -11,6 +11,8 @@ const { setUser, captureException } = vi.hoisted(() => ({
   captureException: vi.fn(),
 }));
 vi.mock("@shared/lib/sentry", () => ({ setUser, captureException }));
+const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
+vi.mock("@shared/ui/sonner", () => ({ toast: { error: toastError } }));
 
 const mockedUseAuth = vi.mocked(useAuth);
 
@@ -68,6 +70,51 @@ describe("AuthObserver", () => {
 
     expect(consoleError).toHaveBeenCalledWith("auth_error", {}, error);
     expect(captureException).toHaveBeenCalledWith(error, undefined);
+    expect(toastError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  it("keeps the ID token of a failed sign-out out of the report", () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const innerError = new Error("No end session endpoint");
+    mockedUseAuth.mockReturnValue({
+      ...baseAuth,
+      error: {
+        name: "Error",
+        message: innerError.message,
+        innerError,
+        source: "signoutRedirect",
+        args: { id_token_hint: "SECRET" },
+      },
+    } as never);
+
+    render(<AuthObserver />);
+
+    expect(captureException).toHaveBeenCalledWith(innerError, undefined);
+    expect(JSON.stringify(captureException.mock.calls)).not.toContain("SECRET");
+    expect(JSON.stringify(consoleError.mock.calls)).not.toContain("SECRET");
+    consoleError.mockRestore();
+  });
+
+  it("says so when the sign-in page cannot be opened, on every attempt", () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const failed = () =>
+      mockedUseAuth.mockReturnValue({
+        ...baseAuth,
+        error: { ...new Error("down"), source: "signinRedirect" },
+      } as never);
+    failed();
+    const { rerender } = render(<AuthObserver />);
+    rerender(<AuthObserver />);
+    expect(toastError).toHaveBeenCalledExactlyOnceWith("auth_sign_in_error");
+
+    failed();
+    rerender(<AuthObserver />);
+    expect(toastError).toHaveBeenCalledTimes(2);
     consoleError.mockRestore();
   });
 
@@ -107,9 +154,11 @@ describe("AuthObserver", () => {
   // instead of calling the API with it until it expires.
   it("signs this tab out when another tab removes the stored user", () => {
     const removeUser = vi.fn();
+    const addUserLoaded = vi.fn();
     mockedUseAuth.mockReturnValue({
       ...baseAuth,
       user: { profile: { sub: "user-1" } },
+      events: { addUserLoaded },
       removeUser,
     } as never);
     render(<AuthObserver />);
@@ -126,5 +175,9 @@ describe("AuthObserver", () => {
       }),
     );
     expect(removeUser).toHaveBeenCalledOnce();
+
+    // A token renewal in flight here would store the user again.
+    addUserLoaded.mock.calls[0][0]();
+    expect(removeUser).toHaveBeenCalledTimes(2);
   });
 });

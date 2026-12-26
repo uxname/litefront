@@ -30,17 +30,44 @@ describe("CallbackHandler", () => {
     const user = userEvent.setup();
     mockedUseAuth.mockReturnValue({
       signinRedirect,
-      error: new Error("invalid_grant"),
+      error: {
+        message: "invalid_grant",
+        innerError: { state: { returnTo: "/account" } },
+      },
     } as never);
     render(<CallbackHandler />);
 
     expect(
       screen.getByRole("heading", { name: "auth_callback_error_title" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("invalid_grant");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "auth_callback_error_desc",
+    );
+    expect(screen.queryByText(/invalid_grant/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "auth_sign_in" }));
-    expect(signinRedirect).toHaveBeenCalledOnce();
+    // Still headed where the user wanted to go.
+    expect(signinRedirect).toHaveBeenCalledExactlyOnceWith({
+      state: { returnTo: "/account" },
+    });
+  });
+
+  it("keeps the destination when the next attempt never left this screen", async () => {
+    const user = userEvent.setup();
+    mockedUseAuth.mockReturnValue({
+      signinRedirect,
+      error: {
+        source: "signinRedirect",
+        innerError: new Error("down"),
+        args: { state: { returnTo: "/account" } },
+      },
+    } as never);
+    render(<CallbackHandler />);
+
+    await user.click(screen.getByRole("button", { name: "auth_sign_in" }));
+    expect(signinRedirect).toHaveBeenCalledExactlyOnceWith({
+      state: { returnTo: "/account" },
+    });
   });
 
   it("gives up waiting after the timeout instead of spinning forever", () => {

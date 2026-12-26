@@ -1,5 +1,6 @@
 import { NotFoundPage } from "@pages/404";
 import { CSP_NONCE_HEADER } from "@shared/config";
+import { logError } from "@shared/lib/logger";
 import { PageLoader } from "@shared/ui/page-loader";
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { createIsomorphicFn } from "@tanstack/react-start";
@@ -40,6 +41,12 @@ export function getRouter() {
     ssr: { nonce: requestNonce() },
     defaultNotFoundComponent: NotFoundPage,
     defaultPendingComponent: PageLoader,
+    // The router's own boundary catches a page's render or loader error first,
+    // so GlobalErrorBoundary never sees it.
+    defaultOnCatch: (error, info) =>
+      logError("react_error_boundary", error, {
+        extra: { componentStack: info.componentStack },
+      }),
     scrollRestoration: true,
     Wrap: RouterWrap,
   });

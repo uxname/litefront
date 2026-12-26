@@ -12,26 +12,6 @@ showing an empty list. Two of anything means they drift apart, and the drift is
 what users see. So read *Sources of truth* and *Guardrails* before you write a
 single class name.
 
-## What this UI is today
-
-Three screens and one shared bar:
-
-- **The landing page** (`src/pages/home`) — the product's shop window: a hero
-  with a copy-the-install-command button, a grid of feature cards, and a live
-  playground (a counter wired to the client store, and a button that throws on
-  purpose so you can see the error screen).
-- **The account page** (`src/pages/account`) — the signed-in screen: profile
-  header, an edit form, and a list of security actions that link out to the
-  identity provider.
-- **The not-found page** (`src/pages/404`) — a friendly dead end with a way back.
-- **The frame** (`src/widgets/AppShell`) — every page sits in it: a skip link,
-  the sticky header (brand link; locale menu, theme menu, and either the profile
-  menu or a sign-in button), the decorative background, `<main>` and the footer.
-  A page renders only its own content, width and padding included.
-
-If your project grew past this, update this section. It describes what is on
-screen right now, not what was once planned.
-
 ## Two characters, one system
 
 The screens are deliberately not all in the same register, and you need to know
@@ -88,13 +68,13 @@ the next `npx shadcn add` or update stays a clean diff. Every file is a
 
 | Component | What it is for |
 |---|---|
-| `button` | every clickable action. `variant` default (filled accent) / outline / secondary / ghost / destructive / link, `size` xs / sm / default / lg / icon…. Icons go in as children, sized by the button. A link that looks like a button is `<Button asChild><Link/></Button>` — never a `<button>` inside an `<a>`. **Local change:** defaults to `type="button"`, so a stray button in a form cannot submit it |
+| `button` | every clickable action. Shrinks a little while pressed. `aria-disabled` looks like `disabled` but keeps the keyboard focus: for a button that switches itself off, with a handler that refuses the click. `variant` default (filled accent) / outline / secondary / ghost / destructive / link, `size` xs / sm / default / lg / icon…. Icons go in as children, sized by the button. A link that looks like a button is `<Button asChild><Link/></Button>` — never a `<button>` inside an `<a>`. **Local change:** defaults to `type="button"`, so a stray button in a form cannot submit it; the focus ring, the press and the dark destructive hover differ too (comment in the file) |
 | `card` | the default container for applied content: `Card` › `CardHeader` (`CardTitle`, `CardDescription`, `CardAction`) › `CardContent` › `CardFooter`. A divided header is `<CardHeader className="border-b">` |
 | `field`, `label` | a form row: `Field` › `FieldLabel` + control + `FieldDescription` or `FieldError` (`role="alert"`, renders nothing without a message). `data-invalid` on `Field`, `aria-invalid` on the control |
 | `input`, `textarea` | text controls. Invalid state is `aria-invalid`, styled from it |
-| `dropdown-menu` | every pop-up menu (profile, language, theme). Items, radio groups for a choice, a `destructive` item. Arrow keys, Escape and outside clicks work |
-| `tooltip` | a hint on hover/focus, replacing `title=`. Needs `TooltipProvider` — mounted once in `AppProviders`; `ErrorFallback` carries its own |
-| `alert` | a message about something that failed or needs attention, inline in the page |
+| `dropdown-menu` | every pop-up menu (profile, language, theme). Items, radio groups for a choice, a `destructive` item. Arrow keys, Escape and outside clicks work. **Local change:** items are 44 px tall on a touch screen (`pointer-coarse:min-h-11`) |
+| `tooltip` | a hint on hover/focus, replacing `title=`. Needs `TooltipProvider` — mounted once in `AppProviders`; `ErrorFallback` carries its own. **Local change:** opens after 300 ms, so a passing pointer does not flash it |
+| `alert` | a message about something that failed or needs attention, inline in the page. **Local change:** a long title wraps instead of being cut to one line |
 | `avatar` | a picture with a fallback (initials or an icon) while it loads or when it is missing |
 | `badge` | a small label: a role, a status, a hero pill |
 | `separator` | a rule between items; decorative unless told otherwise |
@@ -103,7 +83,7 @@ the next `npx shadcn add` or update stays a clean diff. Every file is a
 | `spinner` | an inline busy mark with a `status` role and a localized label |
 | `page-loader` | ours: full-screen spinner while a whole page loads, with an optional visible label |
 | `sonner` | the toast host. Mounted once, at the root; the theme is handed to it from there |
-| `ErrorFallback/` | ours: the screen a crash lands on — category, message, request id, retry, copyable debug info |
+| `ErrorFallback/` | ours: the screen a crash lands on — category, message, request id, retry, a way home, copyable debug info |
 
 Need something that is not on this list? Check the list again, then check
 whether a combination already does it. Then look in the
@@ -165,7 +145,8 @@ hand-picked white or black. Semi-transparent tints (`bg-primary/10`,
 `selection:bg-primary/10`) are how this UI gets tinted surfaces without new
 colours. Prefer them over a new token — and know that `text-primary` on
 `bg-primary/10` is the lowest-contrast pair in use, which is why `primary` sits
-at L 52%.
+at L 50% in the light theme: white text must keep 4.5:1 on the 90% fill under the
+pointer too. Contrast is needed at rest **and** on hover; axe checks only the first.
 
 `secondary` and `accent` are **neutral** in shadcn (a quiet button fill, a
 hover), not brand colours — the pink in the hero gradient is a palette class on
@@ -177,14 +158,19 @@ the mechanics are described in [ARCHITECTURE.md](./ARCHITECTURE.md).
 ## Layout and responsiveness
 
 The breakpoints in use are the framework defaults, and in practice only three
-appear: `sm`, `md`, `lg`. Do not add custom ones.
+appear: `sm`, `md`, `lg`. Do not add custom ones; the hero headline alone steps down
+below 360 px, where its longest Russian word does not fit.
 
 Spacing and radius use the framework's steps — a one-off `p-[13px]` is how a UI
 stops looking made by one person. The shell numbers are fixed — reuse them rather
 than picking new ones:
 
+- every page sits in `AppShell` (`src/widgets/AppShell`), which brings the header, the
+  background, `<main>` and the footer; a page renders only its own content, width and
+  padding included;
 - page container: `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8`;
-- sticky header bar: `sticky top-0 z-50` with an `h-16` row inside the container;
+- sticky header bar: `sticky top-0 z-50` with a `min-h-16` row inside the container; it wraps
+  when the text is enlarged;
 - a single-column applied page (the account screen): `max-w-2xl`;
 - a centred message card (the error screen): `max-w-lg`.
 
@@ -195,7 +181,10 @@ Mobile first, then widen. The two rearrangements this UI actually uses:
 
 Buttons that stack on a phone go full width (`w-full sm:w-auto`) so they are
 easy to hit. Anything that can overflow — an email, a name — gets `truncate` and
-`min-w-0` on its flex parent, or it will push the layout sideways.
+`min-w-0` on its flex parent, or it will push the layout sideways. A page must fit 320 px, which is also a 1280 px
+screen at 400% zoom (`tests/e2e/layout.spec.ts`), and enlarged text. Words break by themselves (`body` in
+`src/index.css`) where the box may shrink; a long button label gets `h-auto
+whitespace-normal`.
 
 ## States and behaviour
 
@@ -206,12 +195,12 @@ case. The existing answers:
 |---|---|
 | loading a piece of a page | `Skeleton` in the shape of the content it replaces, its container `aria-busy`, with a screen-reader-only `role="status"` line |
 | loading a whole page | `PageLoader` (pass `label` when the wait has a reason worth saying) |
-| a submit in flight | the same `Button`, `disabled` while in flight with a `Spinner` in front of the label — disabling is also the protection against a double submit |
+| a submit in flight | the same `Button`, `aria-disabled` while in flight with a `Spinner` in front of the label; the submit handler returns early, which is the protection against a double submit. Not `disabled`: that throws the keyboard focus away |
 | nothing to show yet | a short line of `text-muted-foreground` explaining what would appear here |
 | the request failed | an `Alert variant="destructive"` next to the thing that failed, plus a retry where retrying makes sense |
 | waiting on something outside our control (the sign-in callback) | a loader with a timeout — then the failure and a way to start over, never a spinner forever |
 | the render crashed | `ErrorFallback` — it already shows the category, the message and the request id |
-| an action finished | a toast: `toast.success` / `toast.error`. One per outcome, never for a state you can see on screen |
+| an action finished | `toast.success`. One per outcome, never for a state you can see on screen. A failure goes next to what failed, as above; where there is no such place, `toast.error` with an endless `duration`, so it cannot vanish unread |
 
 The form reference is `src/features/profile`, and it settles the questions that
 come up every time:
@@ -220,20 +209,30 @@ come up every time:
 - an invalid field shows its message right under itself, through `FieldError`;
   the control gets `aria-invalid` (border and ring turn red) and points
   `aria-describedby` at the error — only while the error exists;
-- a rejected file (wrong type, too big) says why under its control, not in a
-  toast that disappears;
+- a rejected file (wrong type, too big) or a failed upload says why under its
+  control, not in a toast that disappears;
+- fields validate while typing (`mode: "onChange"`): an error line that goes when the
+  field loses the focus moves the submit button away from the click;
 - a field the user empties is sent as `""` — that is how a value gets cleared;
-- leaving with unsaved changes asks first (`useBlocker`);
-- submit stays disabled until something actually changed, and while an upload is
-  in flight;
-- a toast reports the outcome; the typed values are never thrown away on
-  failure, because the form owns them;
+- leaving with unsaved changes asks first (`useBlocker`); an action that leaves
+  without the router (sign-out, a language switch) calls `confirmLeave()` from
+  `@shared/lib/confirm-leave` first;
+- submit stays `aria-disabled` until something actually changed, and while an upload
+  is in flight;
+- a toast reports a success, an `Alert` under the button a failure, scrolled into view
+  (Enter in a field submits with the button off screen); the typed values are never thrown away on
+  failure, because the form owns them, nor by a success when they are newer than what
+  was sent;
 - a validation limit changes in the schema, the messages and the tests together —
   see the warning in *Copy* below.
 
 Interaction feedback is uniform: `transition-colors` (or `transition-all` where
-more than colour moves), `active:scale-95` on pressable things, and hover states
-that change a fill or a border, never the layout. Motion is decoration, so the
+more than colour moves), `active:scale-[0.97]` on a pressed button (`Button` has it), and hover states
+that change a fill or a border, never the layout. Only what can be pressed reacts to
+the pointer: a card that is not a link does not lift. Entrance animations start from
+`zoom-in-95`, never from a point, and a delayed one carries `fill-mode-backwards`, or
+the server-rendered content shows, vanishes and comes back. A decorative loop ends
+after three rounds (`repeat-3`). Motion is decoration, so the
 whole app honours the system "reduce motion" setting from one rule in
 `src/index.css` — you do not need to repeat it per component.
 
@@ -241,14 +240,18 @@ whole app honours the system "reduce motion" setting from one rule in
 
 Not optional, and cheap if you do it as you go:
 
-- **Focus must always be visible**, and it is shadcn's one style everywhere:
-  `outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50` (the
-  primitives already carry it; copy it onto a hand-written link). Two
-  variations belong to the rule rather than breaking it: the **colour follows
-  the control's meaning**, so an invalid field and a destructive action use
-  `ring-destructive/20`; and a control whose container clips the ring uses
-  `focus-visible:ring-inset`. Everything else — a removed ring, a different
-  width, a hand-picked colour — is a bug.
+- **Focus must always be visible**, and it is one style everywhere:
+  `outline-none focus-visible:ring-[3px] focus-visible:ring-ring` (the primitives
+  already carry it; copy it onto a hand-written link). Solid, not `ring-ring/50`: at
+  half strength the ring falls under the 3:1 contrast WCAG asks of a focus mark. A control filled with a colour adds a gap,
+  `focus-visible:ring-offset-2 focus-visible:ring-offset-background`: the ring has the
+  accent's own colour, and without the gap it melts into the button. It then needs 5 px
+  of room inside a container that clips. Two
+  variations belong to the rule rather than breaking it: an invalid field uses
+  `ring-destructive`; and a control whose container clips the ring uses
+  `focus-visible:ring-inset forced-colors:-outline-offset-2`. Everything else, such as
+  a removed ring, a different width or a hand-picked colour, is a bug. Windows high
+  contrast drops every ring: `src/index.css` draws an outline there instead.
 - Every page starts with a **skip link** to `#content` — the `AppShell` has it.
   One `<header>`, one `<main>`, one `<footer>` per page; the shell provides all
   three.
@@ -263,7 +266,8 @@ Not optional, and cheap if you do it as you go:
 - Anything clickable is a `<button>` or a link, never a `<div>` with a click
   handler: keyboard and screen readers get those for free.
 - Use one `<h1>` per screen and do not skip heading levels to get a font size —
-  size is a class.
+  size is a class. `CardTitle` is a plain `div`: put the heading inside it
+  (`<CardTitle><h2>…</h2></CardTitle>`).
 
 ## Copy
 
@@ -279,7 +283,9 @@ The largest groups today are `home_*`, `profile_*`, `error_*`, `action_*`,
 
 Tone: short, plain, and about the reader. A button says what it does
 ("Save changes", not "Submit"). An error says what happened and what to do next,
-never a stack trace or an error code the reader cannot use.
+never a stack trace or an error code the reader cannot use, and never a promise the
+app may not keep ("we have been notified" is false without an error tracker). A name
+or a command gets `translate="no"`, a word in another language `lang`.
 
 > Numbers inside message text (e.g. "must be 1–100 characters") duplicate a validation
 > limit. When you change a limit, update the schema, the messages, and the tests
@@ -338,6 +344,6 @@ Before you call a UI change done:
       on the phone shot are comfortable.
 - [ ] the states you added: loading, empty, error — each one actually reachable
       and each one rendered with the components above.
-- [ ] keyboard: tab through the change and watch the focus ring appear on every
-      stop.
+- [ ] keyboard: in a copy of `tests/e2e/agent-screens.spec.ts`, press `Tab` and take a
+      screenshot at every stop of the change; each one must show the focus ring.
 - [ ] text: every new string comes from the message files, in both languages.

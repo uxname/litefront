@@ -6,6 +6,7 @@ test.describe("404 Page", () => {
     await expect(
       page.getByRole("heading", { name: /page not found/i }),
     ).toBeVisible();
+    await expect(page).toHaveTitle(/page not found/i);
   });
 
   test("has link back to home", async ({ page }) => {

@@ -3,6 +3,7 @@ import { REVOKE_TIMEOUT_MS, signOut } from "./sign-out";
 
 const authWith = (revoke: () => Promise<void>) => ({
   user: { id_token: "id-tok" },
+  events: { addUserLoaded: vi.fn() },
   revokeTokens: vi.fn(revoke),
   removeUser: vi.fn(async () => {}),
   signoutRedirect: vi.fn(async () => {}),
@@ -29,6 +30,7 @@ describe("signOut", () => {
     const order: string[] = [];
     const auth = {
       user: { id_token: "id-tok" },
+      events: { addUserLoaded: vi.fn() },
       revokeTokens: vi.fn(async () => {
         order.push("revoke");
       }),
@@ -43,6 +45,18 @@ describe("signOut", () => {
     await signOut(auth as never);
 
     expect(order).toEqual(["revoke", "remove", "redirect"]);
+  });
+
+  // A renewal in flight at that moment writes the user back into localStorage.
+  it("removes a user that is stored again after the sign-out", async () => {
+    const auth = authWith(async () => {});
+    await signOut(auth as never);
+    expect(auth.removeUser).toHaveBeenCalledOnce();
+
+    for (const [onUserLoaded] of auth.events.addUserLoaded.mock.calls) {
+      onUserLoaded();
+    }
+    expect(auth.removeUser).toHaveBeenCalledTimes(2);
   });
 
   // A hung revocation request (IdP stalled, no fetch timeout) kept the tokens

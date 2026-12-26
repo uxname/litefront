@@ -113,7 +113,6 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
-    "babel-plugin-react-compiler": "^1.0.0",
     "dotenv": "^18.0.10",
     "graphql": "^17.1.0",
     "jsdom": "^31.3.0",
@@ -141,7 +140,11 @@
   },
   "overrides": {
     "css-what": "^8.1.0",
-    "glob": "^14.0.6",
+    "@steiger/toolkit": {
+      "vitest": "$vitest"
+    },
+    "domutils": "^4.1.2",
+    "glob": "^15.0.9",
     "minimatch": "^11.0.8",
     "tar": "^8.0.2"
   }

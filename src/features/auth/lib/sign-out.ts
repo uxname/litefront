@@ -5,8 +5,24 @@ export const REVOKE_TIMEOUT_MS = 3000;
 
 type SignOutAuth = Pick<
   AuthContextProps,
-  "user" | "revokeTokens" | "removeUser" | "signoutRedirect"
+  "user" | "events" | "revokeTokens" | "removeUser" | "signoutRedirect"
 >;
+
+/**
+ * Remove the user from this browser for good. A token renewal or a revocation
+ * still in flight stores the user again when it ends, so every user loaded after
+ * this is removed too. Signing in again loads a new page, which has no such
+ * listener.
+ *
+ * shortcut: a renewal of another tab that outlasts both the sign-out and a new
+ * sign-in ends that new session too; tell sessions apart if anyone meets it.
+ */
+export const endLocalSession = async (
+  auth: Pick<AuthContextProps, "events" | "removeUser">,
+): Promise<void> => {
+  auth.events.addUserLoaded(() => void auth.removeUser());
+  await auth.removeUser();
+};
 
 /**
  * Sign out so that the local session always ends: revoke the tokens at the IdP
@@ -28,6 +44,6 @@ export const signOut = async (auth: SignOutAuth): Promise<void> => {
   } catch {
     // Best effort: the tokens still expire, and the local copy goes below.
   }
-  await auth.removeUser();
+  await endLocalSession(auth);
   await auth.signoutRedirect({ id_token_hint: idTokenHint });
 };

@@ -1,8 +1,7 @@
 import { useThemeStore } from "@features/theme";
 import { m } from "@generated/paraglide/messages";
 import { getLocale } from "@generated/paraglide/runtime";
-import { runtimeConfigScript } from "@shared/config";
-import { ErrorFallback } from "@shared/ui/ErrorFallback";
+import { env, runtimeConfigScript } from "@shared/config";
 import { Toaster } from "@shared/ui/sonner";
 import {
   createRootRoute,
@@ -13,6 +12,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import React from "react";
+import { CrashScreen } from "../app/bootstrap/CrashScreen";
 // Global stylesheet (Tailwind v4 + the shadcn/ui tokens). Imported as a URL and linked
 // via head() below, so the <link rel="stylesheet"> is emitted in the SSR <head>
 // (no flash of unstyled content). (Previously a side-effect import in main.tsx.)
@@ -30,21 +30,25 @@ const TanStackRouterDevtools = import.meta.env.DEV
 // SSR page doesn't flash the light theme for a dark-mode user (FOUC) and doesn't
 // mismatch on hydration. Reads the zustand-persist blob ("litefront-theme"):
 // "light"/"dark" are painted as is, "system" (the default) and anything unknown
-// follow the OS setting, and "cmyk" is the light theme's name from before the
-// shadcn/ui migration. The store + ThemeToggle reconcile data-theme after
+// follow the OS setting. The store + ThemeToggle reconcile data-theme after
 // hydration, so React must not manage it here (hence suppressHydrationWarning on
 // <html>).
 const themeBootstrapScript = `
 try {
   var raw = localStorage.getItem('litefront-theme');
   var theme = raw ? JSON.parse(raw).state.theme : 'system';
-  if (theme === 'cmyk') theme = 'light';
   if (theme !== 'light' && theme !== 'dark') {
     theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
   document.documentElement.dataset.theme = theme;
 } catch (_) {}
 `;
+
+// `--background` of each theme in index.css, for the browser's own toolbar.
+const THEME_COLOR = {
+  light: "oklch(100% 0 0deg)",
+  dark: "oklch(25.33% 0.016 252.42deg)",
+};
 
 const RootDocument: React.FC = () => {
   const isDevelopment = import.meta.env.MODE === "development";
@@ -86,6 +90,20 @@ const RootDocument: React.FC = () => {
           dangerouslySetInnerHTML={{ __html: themeBootstrapScript }}
         />
         <HeadContent />
+        {(["light", "dark"] as const)
+          .filter((name) => theme === "system" || theme === name)
+          .map((name) => (
+            <meta
+              key={name}
+              name="theme-color"
+              content={THEME_COLOR[name]}
+              media={
+                theme === "system"
+                  ? `(prefers-color-scheme: ${name})`
+                  : undefined
+              }
+            />
+          ))}
       </head>
       <body>
         <Outlet />
@@ -108,9 +126,8 @@ export const Route = createRootRoute({
     const routerState = useRouterState();
 
     return (
-      <ErrorFallback
+      <CrashScreen
         error={error}
-        reset={reset}
         pathname={routerState.location.pathname}
         onRetry={() => {
           reset();
@@ -119,7 +136,7 @@ export const Route = createRootRoute({
       />
     );
   },
-  head: () => ({
+  head: ({ matches }) => ({
     links: [{ rel: "stylesheet", href: appCssUrl }],
     meta: [
       {
@@ -130,7 +147,8 @@ export const Route = createRootRoute({
         content: "width=device-width, initial-scale=1",
       },
       {
-        title: m.app_name(),
+        // No route under the root matched: the 404 page, which has no head().
+        title: matches.length === 1 ? m.meta_not_found_title() : m.app_name(),
       },
       {
         name: "description",
@@ -144,6 +162,15 @@ export const Route = createRootRoute({
         property: "og:site_name",
         content: m.app_name(),
       },
+      // Link previews need an absolute address, so none without a base URL.
+      ...(env.VITE_BASE_URL
+        ? [
+            {
+              property: "og:image",
+              content: `${env.VITE_BASE_URL}/pwa-512x512.png`,
+            },
+          ]
+        : []),
     ],
   }),
 });

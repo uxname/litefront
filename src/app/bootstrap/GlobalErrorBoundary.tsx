@@ -1,7 +1,7 @@
 import { logError } from "@shared/lib/logger";
-import { ErrorFallback } from "@shared/ui/ErrorFallback";
 import type { ReactNode } from "react";
 import { ErrorBoundary } from "react-error-boundary";
+import { CrashScreen } from "./CrashScreen";
 
 export const GlobalErrorBoundary = ({ children }: { children: ReactNode }) => {
   // No window-level `error` / `unhandledrejection` listeners here, on purpose:
@@ -17,10 +17,9 @@ export const GlobalErrorBoundary = ({ children }: { children: ReactNode }) => {
           extra: { componentStack: info.componentStack },
         })
       }
-      FallbackComponent={({ error, resetErrorBoundary }) => (
-        <ErrorFallback
+      FallbackComponent={({ error }) => (
+        <CrashScreen
           error={error}
-          reset={resetErrorBoundary}
           // Only a click handler, so it never runs during the server render.
           onRetry={() => window.location.reload()}
           // `pathname` is deliberately not passed: ErrorFallback reads it

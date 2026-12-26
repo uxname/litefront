@@ -3,8 +3,10 @@ import { env } from "@shared/config";
 import { cn } from "@shared/lib/cn";
 import {
   ArrowRight,
+  Check,
   ChevronDown,
   Copy,
+  Home,
   RefreshCcw,
   RotateCcw,
   Terminal,
@@ -29,14 +31,12 @@ import { normalizeError } from "./normalizeError";
 
 interface ErrorFallbackProps {
   error: unknown;
-  reset?: () => void;
   pathname?: string;
   onRetry?: () => void;
 }
 
 export const ErrorFallback: FC<ErrorFallbackProps> = ({
   error,
-  reset,
   // Read lazily and SSR-safely: this component is the *fallback*, so it renders
   // exactly when something already failed — including inside the server render,
   // where touching `window` would make the error boundary throw from its own
@@ -66,8 +66,6 @@ export const ErrorFallback: FC<ErrorFallbackProps> = ({
   const handleRetry = () => {
     if (onRetry) {
       onRetry();
-    } else if (reset) {
-      reset();
     } else {
       window.location.reload();
     }
@@ -98,7 +96,7 @@ export const ErrorFallback: FC<ErrorFallbackProps> = ({
 
   return (
     <main className="flex min-h-screen w-full items-center justify-center bg-muted p-4">
-      <div className="w-full max-w-lg overflow-hidden rounded-xl border bg-card shadow-xl animate-in fade-in zoom-in duration-300">
+      <div className="w-full max-w-lg overflow-hidden rounded-xl border bg-card shadow-xl animate-in fade-in zoom-in-95 duration-300">
         <div className="p-8 text-center sm:p-10">
           <div
             aria-hidden="true"
@@ -112,7 +110,7 @@ export const ErrorFallback: FC<ErrorFallbackProps> = ({
               className={cn(
                 "size-10",
                 config.style.icon,
-                config.animate && "animate-pulse",
+                config.animate && "animate-pulse repeat-3",
               )}
               strokeWidth={1.5}
             />
@@ -128,7 +126,7 @@ export const ErrorFallback: FC<ErrorFallbackProps> = ({
             {config.getDesc()}
           </p>
 
-          <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
             <Button
               onClick={handleRetry}
               className="w-full shadow-sm sm:w-auto"
@@ -144,11 +142,19 @@ export const ErrorFallback: FC<ErrorFallbackProps> = ({
               <RefreshCcw />
               {m.action_reload()}
             </Button>
+            {/* A plain link, not the router's: this screen may stand above it,
+                and a full load is what gets a broken page out of the way. */}
+            <Button asChild variant="ghost" className="w-full sm:w-auto">
+              <a href="/">
+                <Home />
+                {m.back_to_home()}
+              </a>
+            </Button>
           </div>
         </div>
 
         <Collapsible className="group/details border-t bg-muted/50">
-          <CollapsibleTrigger className="flex w-full items-center justify-between px-8 py-4 text-xs font-medium tracking-wider text-muted-foreground uppercase outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset">
+          <CollapsibleTrigger className="flex w-full items-center justify-between px-8 py-4 text-xs font-medium tracking-wider text-muted-foreground uppercase outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset forced-colors:-outline-offset-2">
             <span className="flex items-center gap-2">
               <Terminal className="size-4" />
               {m.dev_details()}
@@ -189,7 +195,7 @@ export const ErrorFallback: FC<ErrorFallbackProps> = ({
                       aria-label={copyLabel}
                       onClick={handleCopyStack}
                     >
-                      <Copy />
+                      {copied ? <Check /> : <Copy />}
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>{copyLabel}</TooltipContent>

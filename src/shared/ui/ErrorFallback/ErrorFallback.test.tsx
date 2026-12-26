@@ -36,7 +36,7 @@ describe("ErrorFallback", () => {
     const user = userEvent.setup();
     const writeText = vi.spyOn(navigator.clipboard, "writeText");
     const error = Object.assign(new Error("boom"), {
-      response: { headers: { get: () => "req-123" } },
+      graphQLErrors: [{ extensions: { requestId: "req-123" } }],
     });
     render(<ErrorFallback error={error} pathname="/x" />);
     await user.click(screen.getByRole("button", { name: /dev_details/ }));
@@ -45,9 +45,15 @@ describe("ErrorFallback", () => {
     expect(writeText).toHaveBeenCalledWith(
       expect.stringContaining("Error: Error: boom"),
     );
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining("Request ID: req-123"),
+    );
     // The button's name flips, and a live region says it out loud.
     expect(
       await screen.findByRole("button", { name: "action_copied" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("action_copied", { selector: "[aria-live]" }),
     ).toBeInTheDocument();
   });
 
@@ -100,18 +106,8 @@ describe("ErrorFallback", () => {
     ).toBeGreaterThanOrEqual(1);
   });
 
-  it("invokes reset when the retry button is pressed", async () => {
-    const user = userEvent.setup();
-    const reset = vi.fn();
-    render(<ErrorFallback error={new Error("boom")} reset={reset} />);
-
-    await user.click(screen.getByRole("button", { name: /action_retry/ }));
-
-    expect(reset).toHaveBeenCalled();
-  });
-
-  it("offers both a retry and a reload button", () => {
-    render(<ErrorFallback error={new Error("boom")} reset={vi.fn()} />);
+  it("offers a retry, a reload and a way home", () => {
+    render(<ErrorFallback error={new Error("boom")} />);
 
     expect(
       screen.getByRole("button", { name: /action_retry/ }),
@@ -119,6 +115,10 @@ describe("ErrorFallback", () => {
     expect(
       screen.getByRole("button", { name: /action_reload/ }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "back_to_home" })).toHaveAttribute(
+      "href",
+      "/",
+    );
   });
 });
 

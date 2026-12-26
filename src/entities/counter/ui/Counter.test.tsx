@@ -1,14 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { useCounterStore } from "../model/store";
 import { Counter } from "./Counter";
-
-// Mock the toast
-vi.mock("@shared/ui/sonner", () => ({
-  toast: {
-    success: vi.fn(),
-  },
-}));
 
 describe("Counter Component", () => {
   beforeEach(() => {

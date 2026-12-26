@@ -63,9 +63,9 @@ switch it to a semantic token and re-capture.
 | Landed on a 404 right after signing in | An absolute URL was put into the OIDC `returnTo`; `history.replace` treats it as a pathname | Pass `pathname + search` |
 | GraphQL types missing / `npm run gen` fails | Backend not running, or schema stale | Start the backend so `VITE_GRAPHQL_API_URL` is live, then `npm run gen` |
 | `/account` shows "Failed to load profile" in screenshots | No backend during capture | Expected for UI-only captures; the page shell still renders. Start the backend for data-dependent shots |
-| Auth redirect loop, or a protected page never resolves | OIDC env missing, or mock off; or a rejected `signinRedirect` that nothing catches | Set `VITE_OIDC_*`, or build with `VITE_MOCK_AUTH=true`; make sure the redirect's rejection path navigates somewhere |
+| Auth redirect loop, or a protected page never resolves | OIDC env missing, or mock off; or code of ours that starts a sign-in without `RequireAuth` | Set `VITE_OIDC_*`, or build with `VITE_MOCK_AUTH=true`. A failed `signinRedirect` does not reject: it resolves and sets `auth.error`, so a `catch` never sees it |
 | Blank page / nothing renders | Uncaught error at boot | `npm run test:e2e:logs` → read `frontend-logs.log` for the `pageerror` + stack |
-| Browser CORS error, or subscriptions silently dead | SPA origin not in the backend's `CORS_ORIGIN` — it gates **both** CORS and the WebSocket handshake | Add `http://localhost:3000`, exactly, with no stray spaces |
+| Browser CORS error, or subscriptions silently dead (this client has none yet, see [ARCHITECTURE.md](./ARCHITECTURE.md)) | SPA origin not in the backend's `CORS_ORIGIN` — it gates **both** CORS and the WebSocket handshake | Add `http://localhost:3000`, exactly, with no stray spaces |
 | SSR returns a bare text/plain 500 | Something touched `window` during render (often inside an error fallback) | The stack is in the server log under `ssr_render_failed` (with the `method` and `path` that failed), and in Sentry when the container was started with a `VITE_SENTRY_DSN`. Move the read as the `window` guardrail in [AGENTS.md](../AGENTS.md#guardrails) says |
 | A user reports an error you cannot reproduce | — | Ask for the **Request** id under Details in the error screen, then filter the backend log by it (see below) |
 
@@ -103,24 +103,26 @@ Grep by the event slug, the way you would grep the backend's `msg` field:
 
 | Slug | When |
 |---|---|
-| `react_error_boundary` | a render threw and the fallback UI took over |
+| `react_error_boundary` | a render or a route loader threw and the fallback UI took over |
 | `graphql_error` | a GraphQL request failed (after retries) |
-| `signin_redirect_failed` | the OIDC redirect was rejected |
-| `auth_error` / `auth_silent_renew_failed` | `react-oidc-context` reported a failure — it never throws, so nothing else sees these |
-| `avatar_upload_failed` | the avatar upload (a plain fetch, not urql) failed |
-| `ssr_render_failed` | the **server** render threw; carries `method` and `path` |
+| `auth_error` / `auth_silent_renew_failed` | `react-oidc-context` reported a failure, an unreachable IdP included — it never throws, so nothing else sees these |
+| `avatar_upload_failed` | the avatar upload (a plain fetch, not urql) failed; the message ends with the backend's request id |
+| `clipboard_write_failed` | the browser refused to copy the install command on the home page |
+| `ssr_render_failed` | the **server** render or a loader threw there; carries `method` and `path` |
+| `server_error` | the frontend server wrote to `console.error` outside a request |
 
 An uncaught error or an unhandled promise rejection has **no slug of ours**, and
 needs none: the browser prints both to the console by itself, Sentry's default
 GlobalHandlers integration captures both when a DSN is set, and the e2e log
 harness records them as `pageerror`. Look for the browser's own `Uncaught …` line.
 
-`ssr_render_failed` is the only one that lands in the container log rather than
+The last two are the only ones that land in the container log rather than
 the browser (`docker compose logs -f app`). The frontend has no request id of its
 own, so its `path` is the correlation key.
 
 **2. The backend's `requestId`.** A failed GraphQL response carries
-`extensions.requestId`, and the backend stamps that same id on every log line of
+`extensions.requestId` (a REST error has `requestId` in its body, and every response the
+`X-Request-Id` header), and the backend stamps that same id on every log line of
 that request. It is preserved end to end: `errorExchange` keeps it in the Sentry
 report, and `ErrorFallback` shows it to the user under **Details → Request** (the
 copy button includes it). That id is what turns a screenshot into an

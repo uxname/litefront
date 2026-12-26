@@ -5,15 +5,21 @@ import { describe, expect, it, vi } from "vitest";
 // spy is enough to assert the catch path reports the failure. `render` stands in
 // for the handler `createStartHandler` builds, so the render can be made to fail
 // on demand without booting the router.
-const { captureServerException, render } = vi.hoisted(() => ({
+// `start` keeps the callback the server gives it.
+const { captureServerException, render, start } = vi.hoisted(() => ({
   captureServerException: vi.fn(),
   render: vi.fn(),
+  start: { callback: (_context: unknown): unknown => undefined },
 }));
 
 vi.mock("@shared/lib/sentry/server", () => ({ captureServerException }));
 vi.mock("@tanstack/react-start/server", () => ({
-  createStartHandler: () => render,
-  defaultStreamHandler: {},
+  createStartHandler: (callback: typeof start.callback) => {
+    start.callback = callback;
+    return render;
+  },
+  defaultStreamHandler: () => "rendered",
+  getRequest: vi.fn(),
 }));
 
 // `cookieMaxAge` is deliberately not Paraglide's real number: the assertion below
@@ -50,10 +56,36 @@ describe("SSR request handler", () => {
     expect(captureServerException).toHaveBeenCalledWith(error);
     // The container log must say *what* failed: a bare "render failed" line
     // leaves an operator with a 500 and no route.
-    expect(consoleError).toHaveBeenCalledWith("ssr_render_failed", {
+    // One JSON line: the log collector alerts on its `level`.
+    expect(consoleError).toHaveBeenCalledOnce();
+    expect(JSON.parse(consoleError.mock.calls[0][0])).toEqual({
+      level: "ERROR",
+      msg: "ssr_render_failed",
       method: "POST",
       path: "/account",
-      error,
+      error: error.stack,
+    });
+    consoleError.mockRestore();
+  });
+
+  it("reports the error of a loader, which only the match holds", () => {
+    const error = new Error("loader exploded");
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    const rendered = start.callback({
+      request: new Request("http://localhost/orders?q=1"),
+      router: {
+        state: { matches: [{ status: "success" }, { status: "error", error }] },
+      },
+    });
+
+    expect(rendered).toBe("rendered");
+    expect(captureServerException).toHaveBeenCalledExactlyOnceWith(error);
+    expect(JSON.parse(consoleError.mock.calls[0][0])).toMatchObject({
+      msg: "ssr_render_failed",
+      path: "/orders",
     });
     consoleError.mockRestore();
   });

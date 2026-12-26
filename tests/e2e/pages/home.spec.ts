@@ -23,7 +23,7 @@ test.describe("Home Page", () => {
   });
 
   test("navigation link to protected page exists", async ({ page }) => {
-    const link = page.getByRole("link", { name: /live demo/i });
+    const link = page.getByRole("link", { name: /open your profile/i });
     await expect(link).toBeVisible();
   });
 });

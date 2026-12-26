@@ -1,4 +1,5 @@
 import { UpdateProfileDocument } from "@generated/graphql";
+import { useBlocker } from "@tanstack/react-router";
 import {
   cleanup,
   fireEvent,
@@ -8,6 +9,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { UploadError, uploadAvatar } from "../api/upload-avatar";
 import { ProfileForm } from "./ProfileForm";
 
 // vi.mock factories run before this file's own statements, so the spies they
@@ -46,13 +48,16 @@ vi.mock("@shared/ui/sonner", () => ({
 vi.mock("@tanstack/react-router", () => ({ useBlocker: vi.fn() }));
 
 // Avatar upload talks to a REST endpoint; stub it so nothing hits the network.
-vi.mock("../api/upload-avatar", () => ({
+vi.mock("../api/upload-avatar", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../api/upload-avatar")>()),
   uploadAvatar: vi.fn(),
 }));
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
 });
 
 const sampleProfile = {
@@ -110,10 +115,14 @@ describe("ProfileForm", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("disables the save button when the form is pristine", () => {
+  it("refuses to save when the form is pristine", () => {
     render(<ProfileForm profile={sampleProfile} />);
 
-    expect(screen.getByRole("button", { name: "profile_save" })).toBeDisabled();
+    // aria-disabled keeps the button focusable; the submit itself is refused.
+    const save = screen.getByRole("button", { name: "profile_save" });
+    expect(save).toHaveAttribute("aria-disabled", "true");
+    fireEvent.submit(save.closest("form") as HTMLFormElement);
+    expect(executeMutation).not.toHaveBeenCalled();
   });
 
   it("renders empty inputs when profile fields are null", () => {
@@ -178,14 +187,130 @@ describe("ProfileForm", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows an error toast when the mutation fails", async () => {
+  it("keeps the focus on the save button through a save", async () => {
+    const user = userEvent.setup();
+    render(<ProfileForm profile={emptyProfile} />);
+    await user.type(screen.getByLabelText("profile_display_name"), "Ann");
+    const save = screen.getByRole("button", { name: "profile_save" });
+    save.focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
+    expect(save).toHaveFocus();
+  });
+
+  it("sends one request however often the button is pressed", async () => {
+    let finish: (result: object) => void = () => {};
+    executeMutation.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<ProfileForm profile={emptyProfile} />);
+    fireEvent.change(screen.getByLabelText("profile_display_name"), {
+      target: { value: "Ann" },
+    });
+    const save = screen.getByRole("button", { name: "profile_save" });
+    await waitFor(() => expect(save).toHaveAttribute("aria-disabled", "false"));
+    fireEvent.click(save);
+    fireEvent.click(save);
+    finish({ data: {} });
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
+    expect(executeMutation).toHaveBeenCalledTimes(1);
+  });
+
+  // The error line used to go only when the field lost the focus: pressing Save
+  // did that, the button moved up from under the pointer and the click was lost.
+  it("drops a field's error while it is being corrected", async () => {
+    render(<ProfileForm profile={emptyProfile} />);
+    const bio = screen.getByLabelText("profile_bio");
+    fireEvent.change(bio, { target: { value: "x".repeat(1001) } });
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    fireEvent.change(bio, { target: { value: "x".repeat(1000) } });
+    await waitFor(() =>
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+    );
+  });
+
+  it.each([
+    [new Error("offline"), "profile_avatar_upload_error"],
+    [new UploadError(400, ""), "profile_avatar_upload_error"],
+    [new UploadError(401, ""), "auth_session_expired"],
+    [new UploadError(413, ""), "profile_avatar_too_large"],
+    [new UploadError(429, ""), "profile_avatar_upload_busy"],
+    [new UploadError(503, ""), "profile_avatar_upload_busy"],
+  ])("says under the control what to do about %s", async (error, text) => {
+    vi.mocked(uploadAvatar).mockRejectedValueOnce(error);
+    const { container } = render(<ProfileForm profile={emptyProfile} />);
+    fireEvent.change(container.querySelector('input[type="file"]')!, {
+      target: { files: [new File(["x"], "a.png", { type: "image/png" })] },
+    });
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it("keeps what is typed while a save is on its way, as unsaved", async () => {
+    let finish: (result: object) => void = () => {};
+    executeMutation.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const user = userEvent.setup();
+    render(<ProfileForm profile={emptyProfile} />);
+    const name = screen.getByLabelText("profile_display_name");
+    const bio = screen.getByLabelText("profile_bio");
+    await user.type(name, " Ann ");
+    await user.type(bio, "One");
+    const save = screen.getByRole("button", { name: "profile_save" });
+    await user.click(save);
+    await user.type(bio, " two");
+    finish({ data: {} });
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
+
+    expect(bio).toHaveValue("One two");
+    // Untouched since: shown as the server keeps it, and no longer unsaved.
+    expect(name).toHaveValue("Ann");
+    await waitFor(() => expect(save).toHaveAttribute("aria-disabled", "false"));
+    await user.click(save);
+    await waitFor(() =>
+      expect(executeMutation).toHaveBeenLastCalledWith({
+        input: { bio: "One two" },
+      }),
+    );
+    await waitFor(() => expect(save).toHaveAttribute("aria-disabled", "true"));
+  });
+
+  it("asks before leaving the page, not before a jump inside it", () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<ProfileForm profile={emptyProfile} />);
+    const options: unknown = vi.mocked(useBlocker).mock.lastCall?.[0];
+    const { shouldBlockFn } = options as {
+      shouldBlockFn: (args: object) => boolean;
+    };
+    const current = { pathname: "/account" };
+    expect(shouldBlockFn({ current, next: current })).toBe(false);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(shouldBlockFn({ current, next: { pathname: "/" } })).toBe(true);
+  });
+
+  it("keeps the reason next to the button when saving fails", async () => {
     executeMutation.mockResolvedValueOnce({ error: new Error("boom") });
+    const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
     const user = userEvent.setup();
     render(<ProfileForm profile={emptyProfile} />);
 
     await user.type(screen.getByLabelText("profile_display_name"), "Bob");
     await user.click(screen.getByRole("button", { name: "profile_save" }));
 
-    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "profile_save_error",
+    );
+    expect(screen.getByLabelText("profile_display_name")).toHaveValue("Bob");
+    // Enter in a field submits with the button, and this message, off screen.
+    expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
+
+    // The next attempt takes the old message away.
+    await user.click(screen.getByRole("button", { name: "profile_save" }));
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

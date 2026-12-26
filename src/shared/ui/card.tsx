@@ -31,7 +31,8 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-title"
-      className={cn("leading-none font-semibold", className)}
+      // Local change: min-w-0, so a long word breaks instead of leaving the card.
+      className={cn("min-w-0 leading-none font-semibold", className)}
       {...props}
     />
   );
@@ -41,7 +42,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn("min-w-0 text-sm text-muted-foreground", className)}
       {...props}
     />
   );

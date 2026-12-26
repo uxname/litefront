@@ -1,17 +1,20 @@
-import { buildAccountCenterUrl, useAuth } from "@features/auth";
+import { buildAccountCenterUrl, RequireAuth, useAuth } from "@features/auth";
 import { ProfileForm } from "@features/profile";
 import { MeDocument } from "@generated/graphql";
 import { m } from "@generated/paraglide/messages";
-import { logError } from "@shared/lib/logger";
 import { Alert, AlertDescription, AlertTitle } from "@shared/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@shared/ui/avatar";
 import { Badge } from "@shared/ui/badge";
 import { Button } from "@shared/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
-import { PageLoader } from "@shared/ui/page-loader";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@shared/ui/card";
 import { Skeleton } from "@shared/ui/skeleton";
 import { toast } from "@shared/ui/sonner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@shared/ui/tooltip";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AppShell } from "@widgets/AppShell";
 import {
@@ -19,6 +22,7 @@ import {
   ArrowLeft,
   BadgeCheck,
   ChevronRight,
+  LogIn,
   Mail,
   User as UserIcon,
 } from "lucide-react";
@@ -28,6 +32,7 @@ import {
   accountChangeMessage,
   buildSecurityActions,
   formatMemberSince,
+  isSessionExpired,
   resolveAvatarUrl,
   resolveDisplayName,
   resolveEmail,
@@ -42,16 +47,7 @@ interface AccountPageProps {
   changed?: string;
 }
 
-/**
- * The page's auth gate. It lives here and not in `src/routes/account.tsx`
- * because route files are not an FSD layer and no gate checks them, so logic
- * put there is logic nothing reviews.
- *
- * The gate wraps rather than merges: AccountView must not mount — and must not
- * fire its `me` query — until the user is actually authenticated.
- */
 export const AccountPage: FC<AccountPageProps> = ({ showSuccess, changed }) => {
-  const auth = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -63,50 +59,11 @@ export const AccountPage: FC<AccountPageProps> = ({ showSuccess, changed }) => {
     }
   }, [showSuccess, changed, navigate]);
 
-  // Client-side auth gate. The route is `ssr: false`, so the guard runs only in
-  // the browser where the real OIDC context is live. (Previously this lived in
-  // `beforeLoad` via router context; the router no longer carries auth.)
-  useEffect(() => {
-    if (auth.isLoading || auth.isAuthenticated) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        // Kick off sign-in, remembering where the user was headed so the callback
-        // returns them here. `returnTo` is consumed by `history.replace()` in
-        // AppProviders, which takes a router path — an absolute URL would be
-        // parsed as the pathname itself and land on a 404. Same shape as
-        // HeaderControls.
-        await auth.signinRedirect({
-          state: {
-            returnTo: window.location.pathname + window.location.search,
-          },
-        });
-      } catch (error) {
-        // The IdP being unreachable must not strand the user on the loader
-        // forever: report it and fall back to a page they can actually use.
-        logError("signin_redirect_failed", error, {
-          tags: { flow: "account-signin-redirect" },
-        });
-        if (!cancelled) {
-          toast.error(m.error_unexpected());
-          void navigate({ to: "/" });
-        }
-        return;
-      }
-      // Fallback for the mock-auth provider (signinRedirect is a no-op there):
-      // send the user home instead of leaving them on a blocked page.
-      if (!cancelled) void navigate({ to: "/" });
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [auth.isLoading, auth.isAuthenticated, auth.signinRedirect, navigate]);
-
-  if (auth.isLoading || !auth.isAuthenticated) {
-    return <PageLoader label={m.common_loading()} />;
-  }
-
-  return <AccountView />;
+  return (
+    <RequireAuth>
+      <AccountView />
+    </RequireAuth>
+  );
 };
 
 const AccountView: FC = () => {
@@ -130,7 +87,7 @@ const AccountView: FC = () => {
       <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 lg:px-8">
         <Link
           to="/"
-          className="mb-8 inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="mb-8 inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
         >
           <ArrowLeft className="size-4" />
           {m.back_to_home()}
@@ -160,6 +117,30 @@ const AccountView: FC = () => {
                 </div>
               </CardContent>
             </Card>
+          ) : error && isSessionExpired(error) ? (
+            <Alert variant="destructive">
+              <AlertCircle />
+              <AlertTitle>{m.error_auth_required()}</AlertTitle>
+              <AlertDescription>
+                {m.error_auth_desc()}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-2"
+                  onClick={() =>
+                    void auth.signinRedirect({
+                      state: {
+                        returnTo:
+                          window.location.pathname + window.location.search,
+                      },
+                    })
+                  }
+                >
+                  <LogIn />
+                  {m.auth_sign_in()}
+                </Button>
+              </AlertDescription>
+            </Alert>
           ) : error ? (
             <Alert variant="destructive">
               <AlertCircle />
@@ -177,7 +158,7 @@ const AccountView: FC = () => {
             </Alert>
           ) : (
             <Card>
-              <CardContent className="flex items-start gap-4">
+              <CardContent className="flex flex-wrap items-start gap-4">
                 <Avatar className="size-16 border">
                   <AvatarImage
                     src={avatarUrl ?? undefined}
@@ -187,28 +168,19 @@ const AccountView: FC = () => {
                     <UserIcon className="size-7 text-muted-foreground" />
                   </AvatarFallback>
                 </Avatar>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-32">
                   <p className="truncate text-lg font-bold">
                     {displayName ?? m.profile_user_id()}
                   </p>
+                  {me && !me.displayName && displayName && (
+                    <p className="text-sm text-muted-foreground">
+                      {m.profile_name_from_account()}
+                    </p>
+                  )}
                   {email && (
                     <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
                       <Mail className="size-3.5 shrink-0" aria-hidden="true" />
                       <span className="truncate">{email}</span>
-                      {emailVerified && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <BadgeCheck
-                              className="size-3.5 shrink-0 text-success"
-                              role="img"
-                              aria-label={m.profile_email_verified()}
-                            />
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {m.profile_email_verified()}
-                          </TooltipContent>
-                        </Tooltip>
-                      )}
                     </p>
                   )}
                   <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -217,6 +189,12 @@ const AccountView: FC = () => {
                         {roleLabel(role)}
                       </Badge>
                     ))}
+                    {emailVerified && (
+                      <Badge variant="outline">
+                        <BadgeCheck className="text-success" />
+                        {m.profile_email_verified()}
+                      </Badge>
+                    )}
                     {memberSince && (
                       <span className="text-xs text-muted-foreground">
                         {m.profile_member_since({ date: memberSince })}
@@ -232,7 +210,9 @@ const AccountView: FC = () => {
           {me ? (
             <Card>
               <CardHeader className="border-b">
-                <CardTitle>{m.profile_edit_section()}</CardTitle>
+                <CardTitle>
+                  <h2>{m.profile_edit_section()}</h2>
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <ProfileForm
@@ -254,19 +234,22 @@ const AccountView: FC = () => {
               provider is another site, and a link can be opened in a new tab. */}
           <Card className="gap-0 pb-0">
             <CardHeader className="border-b">
-              <CardTitle>{m.profile_security_section()}</CardTitle>
+              <CardTitle>
+                <h2>{m.profile_security_section()}</h2>
+              </CardTitle>
+              <CardDescription>{m.profile_security_hint()}</CardDescription>
             </CardHeader>
             <ul className="divide-y">
               {securityActions.map(({ action, title, icon: Icon }) => (
                 <li key={action}>
                   <a
                     href={buildAccountCenterUrl(action)}
-                    className="group flex w-full items-center gap-4 px-6 py-4 outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+                    className="group flex w-full items-center gap-4 px-6 py-4 outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset forced-colors:-outline-offset-2"
                   >
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border bg-muted text-muted-foreground">
                       <Icon className="size-5" aria-hidden="true" />
                     </span>
-                    <span className="flex-1 text-sm font-semibold">
+                    <span className="min-w-0 flex-1 text-sm font-semibold break-words">
                       {title}
                     </span>
                     <ChevronRight
