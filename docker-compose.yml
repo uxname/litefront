@@ -1,3 +1,7 @@
+# Project name: without it Compose takes the folder name, and every checkout named
+# "frontend" shares containers and volumes. -p and COMPOSE_PROJECT_NAME still override it.
+name: litefront
+
 services:
   app:
     # Stable, registry-ready name for local builds; set IMAGE_REGISTRY/IMAGE_TAG

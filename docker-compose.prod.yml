@@ -8,6 +8,10 @@
 # Local dev / building on this host uses docker-compose.yml instead. Full
 # deploy guide: the meta repo's docs/DEPLOY.md.
 
+# Project name: without it Compose takes the folder name, and every checkout named
+# "frontend" shares containers and volumes. -p and COMPOSE_PROJECT_NAME still override it.
+name: litefront
+
 services:
   app:
     image: "${IMAGE_REGISTRY:-}litefront:${IMAGE_TAG:-latest}"
