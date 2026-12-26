@@ -13,8 +13,9 @@ import { Input } from "@shared/ui/input";
 import { Spinner } from "@shared/ui/spinner";
 import { Textarea } from "@shared/ui/textarea";
 import { AlertCircle, ImageUp, User as UserIcon } from "lucide-react";
-import type { FC } from "react";
+import { type FC, useRef } from "react";
 import { useProfileForm } from "../lib/useProfileForm";
+import { RemoveAvatar } from "./RemoveAvatar";
 
 export interface ProfileFormProps {
   profile: {
@@ -43,8 +44,10 @@ export const ProfileForm: FC<ProfileFormProps> = ({ profile, accessToken }) => {
     avatarPending,
     fileInputRef,
     handleFileSelect,
+    handleAvatarRemoved,
     onSubmit,
   } = useProfileForm({ profile, accessToken });
+  const uploadButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
     <form onSubmit={onSubmit}>
@@ -72,22 +75,31 @@ export const ProfileForm: FC<ProfileFormProps> = ({ profile, accessToken }) => {
               className="hidden"
               onChange={handleFileSelect}
             />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-auto min-h-8 max-w-full w-fit py-1 whitespace-normal"
-              aria-disabled={uploading}
-              aria-describedby="avatar-hint"
-              onClick={() => {
-                if (!uploading) fileInputRef.current?.click();
-              }}
-            >
-              {uploading ? <Spinner /> : <ImageUp />}
-              {uploading
-                ? m.profile_avatar_uploading()
-                : m.profile_avatar_upload()}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                ref={uploadButtonRef}
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-auto min-h-8 max-w-full py-1 whitespace-normal"
+                aria-disabled={uploading}
+                aria-describedby="avatar-hint"
+                onClick={() => {
+                  if (!uploading) fileInputRef.current?.click();
+                }}
+              >
+                {uploading ? <Spinner /> : <ImageUp />}
+                {uploading
+                  ? m.profile_avatar_uploading()
+                  : m.profile_avatar_upload()}
+              </Button>
+              <RemoveAvatar
+                hasAvatar={!!profile.avatarUrl}
+                disabled={uploading || isSubmitting}
+                onRemoved={handleAvatarRemoved}
+                focusAfter={uploadButtonRef}
+              />
+            </div>
             {avatarError ? (
               <FieldError id="avatar-hint">{avatarError}</FieldError>
             ) : (

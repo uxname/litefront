@@ -1,9 +1,7 @@
 import { buildAccountCenterUrl, RequireAuth, useAuth } from "@features/auth";
-import { ProfileForm } from "@features/profile";
-import { MeDocument } from "@generated/graphql";
+import { ProfileForm, UserAvatar, useMe } from "@features/profile";
 import { m } from "@generated/paraglide/messages";
 import { Alert, AlertDescription, AlertTitle } from "@shared/ui/alert";
-import { Avatar, AvatarFallback, AvatarImage } from "@shared/ui/avatar";
 import { Badge } from "@shared/ui/badge";
 import { Button } from "@shared/ui/button";
 import {
@@ -24,17 +22,13 @@ import {
   ChevronRight,
   LogIn,
   Mail,
-  User as UserIcon,
 } from "lucide-react";
 import { type FC, useEffect } from "react";
-import { useQuery } from "urql";
 import {
   accountChangeMessage,
   buildSecurityActions,
   formatMemberSince,
   isSessionExpired,
-  resolveAvatarUrl,
-  resolveDisplayName,
   resolveEmail,
   resolveEmailVerified,
   roleLabel,
@@ -69,15 +63,17 @@ export const AccountPage: FC<AccountPageProps> = ({ showSuccess, changed }) => {
 const AccountView: FC = () => {
   const auth = useAuth();
   const claims = auth.user?.profile;
-  const [{ data, fetching, error }, refetchMe] = useQuery({
-    query: MeDocument,
-  });
-  const me = data?.me;
+  const {
+    me,
+    fetching,
+    error,
+    refetch: refetchMe,
+    avatarUrl,
+    displayName,
+  } = useMe(auth);
 
   const securityActions = buildSecurityActions();
 
-  const avatarUrl = resolveAvatarUrl(me, claims);
-  const displayName = resolveDisplayName(me, claims);
   const email = resolveEmail(claims);
   const emailVerified = resolveEmailVerified(claims);
   const memberSince = formatMemberSince(me?.createdAt);
@@ -159,15 +155,12 @@ const AccountView: FC = () => {
           ) : (
             <Card>
               <CardContent className="flex flex-wrap items-start gap-4">
-                <Avatar className="size-16 border">
-                  <AvatarImage
-                    src={avatarUrl ?? undefined}
-                    alt={displayName ?? ""}
-                  />
-                  <AvatarFallback>
-                    <UserIcon className="size-7 text-muted-foreground" />
-                  </AvatarFallback>
-                </Avatar>
+                <UserAvatar
+                  src={avatarUrl}
+                  name={displayName}
+                  alt={displayName}
+                  className="size-16 border text-2xl"
+                />
                 <div className="min-w-0 flex-1 basis-32">
                   <p className="truncate text-lg font-bold">
                     {displayName ?? m.profile_user_id()}

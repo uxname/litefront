@@ -62,6 +62,8 @@ export const useProfileForm = ({ profile, accessToken }: ProfileFormProps) => {
     setValue,
     watch,
     reset,
+    resetField,
+    getFieldState,
     formState: { errors, isDirty, isSubmitting, dirtyFields },
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
@@ -75,6 +77,8 @@ export const useProfileForm = ({ profile, accessToken }: ProfileFormProps) => {
     },
   });
 
+  // No input holds it, and resetField ignores a field nobody registered.
+  register("avatarUrl");
   const avatarUrl = watch("avatarUrl");
 
   const handleFileSelect = async (
@@ -107,6 +111,17 @@ export const useProfileForm = ({ profile, accessToken }: ProfileFormProps) => {
       setAvatarError(uploadErrorText(error));
     } finally {
       setUploading(false);
+    }
+  };
+
+  // The saved photo is gone; a newly picked, unsaved one stays pending.
+  const handleAvatarRemoved = () => {
+    const pending = getFieldState("avatarUrl").isDirty
+      ? getValues("avatarUrl")
+      : undefined;
+    resetField("avatarUrl", { defaultValue: "" });
+    if (pending !== undefined) {
+      setValue("avatarUrl", pending, { shouldDirty: true });
     }
   };
 
@@ -179,6 +194,7 @@ export const useProfileForm = ({ profile, accessToken }: ProfileFormProps) => {
     avatarPending: !!dirtyFields.avatarUrl,
     fileInputRef,
     handleFileSelect,
+    handleAvatarRemoved,
     onSubmit,
   };
 };

@@ -37,6 +37,9 @@ const stubGraphQL = (page: Page) =>
     return route.fulfill({ json: { data: { me: meProfile } } });
   });
 
+const PIXEL =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
 const authenticate = (page: Page) =>
   page.addInitScript(() => {
     localStorage.setItem("isTestAuthenticated", "true");
@@ -54,7 +57,7 @@ test.describe("Account/Profile Page", () => {
     await page.waitForLoadState("networkidle");
     await signIn.click();
 
-    await page.getByRole("button", { name: /test@example.com/ }).click();
+    await page.getByRole("button", { name: /Test User/ }).click();
     await page.getByRole("menuitem", { name: /log ?out|sign out/i }).click();
     await expect(signIn).toBeVisible();
   });
@@ -122,6 +125,42 @@ test.describe("Account/Profile Page", () => {
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL("/");
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  });
+
+  test("removes the photo after asking", async ({ page }) => {
+    await authenticate(page);
+    let removed = false;
+    const profile = () => ({
+      ...meProfile,
+      avatarUrl: removed ? null : PIXEL,
+    });
+    await page.route("**/graphql**", (route) => {
+      const request = route.request();
+      if (!`${request.postData()}`.includes("RemoveAvatar")) {
+        return route.fulfill({ json: { data: { me: profile() } } });
+      }
+      removed = true;
+      return route.fulfill({ json: { data: { removeAvatar: profile() } } });
+    });
+    await page.goto("/account");
+    const headerPhoto = page.locator("header [data-slot=avatar-image]");
+    await expect(headerPhoto).toBeVisible();
+    await page.getByLabel("Bio").fill("Draft");
+
+    const trigger = page.getByRole("button", { name: "Remove photo" });
+    await trigger.click();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await page.getByRole("button", { name: "Remove", exact: true }).click();
+
+    await expect(page.getByText("Photo removed")).toBeVisible();
+    await expect(trigger).toHaveCount(0);
+    await expect(headerPhoto).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Upload image" }),
+    ).toBeFocused();
+    await expect(page.getByLabel("Bio")).toHaveValue("Draft");
   });
 
   test("saves profile changes", async ({ page }) => {

@@ -1,4 +1,5 @@
 import type { AccountAction } from "@features/auth";
+import type { ProfileClaims } from "@features/profile";
 import type { MeQuery, ProfileRole } from "@generated/graphql";
 import { m } from "@generated/paraglide/messages";
 import { getLocale } from "@generated/paraglide/runtime";
@@ -67,41 +68,6 @@ export const isSessionExpired = (error: CombinedError): boolean =>
 
 /** The backend `me` record, when loaded. */
 type Me = MeQuery["me"];
-
-/**
- * Subset of OIDC ID-token claims this page reads. Each field is `unknown`
- * because the provider gives no static guarantee of its presence or type, so
- * every read is runtime-narrowed before use.
- */
-export interface ProfileClaims {
-  picture?: unknown;
-  name?: unknown;
-  email?: unknown;
-  email_verified?: unknown;
-}
-
-/**
- * Avatar URL fallback chain: backend `avatarUrl`, then the OIDC `picture`
- * claim (only when it is a string), otherwise `null`.
- */
-export const resolveAvatarUrl = (
-  me: Pick<Me, "avatarUrl"> | null | undefined,
-  claims: ProfileClaims | null | undefined,
-): string | null =>
-  me?.avatarUrl ??
-  (typeof claims?.picture === "string" ? claims.picture : null);
-
-/**
- * Display-name fallback chain: backend `displayName`, then the OIDC `name`
- * claim, then the OIDC `email` claim, otherwise `undefined`.
- */
-export const resolveDisplayName = (
-  me: Pick<Me, "displayName"> | null | undefined,
-  claims: ProfileClaims | null | undefined,
-): string | undefined =>
-  me?.displayName ??
-  (typeof claims?.name === "string" ? claims.name : undefined) ??
-  (typeof claims?.email === "string" ? claims.email : undefined);
 
 /** The OIDC `email` claim, only when it is a string. */
 export const resolveEmail = (

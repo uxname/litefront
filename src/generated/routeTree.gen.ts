@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from "./../routes/__root"
 import { Route as IndexRouteImport } from "./../routes/index"
 import { Route as AccountRouteImport } from "./../routes/account"
 import { Route as CallbackRouteImport } from "./../routes/callback"
+import { Route as PlaygroundRouteImport } from "./../routes/playground"
 
 const IndexRoute = IndexRouteImport.update({
   id: "/",
@@ -28,35 +29,44 @@ const CallbackRoute = CallbackRouteImport.update({
   path: "/callback",
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlaygroundRoute = PlaygroundRouteImport.update({
+  id: "/playground",
+  path: "/playground",
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute
   "/account": typeof AccountRoute
   "/callback": typeof CallbackRoute
+  "/playground": typeof PlaygroundRoute
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute
   "/account": typeof AccountRoute
   "/callback": typeof CallbackRoute
+  "/playground": typeof PlaygroundRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   "/": typeof IndexRoute
   "/account": typeof AccountRoute
   "/callback": typeof CallbackRoute
+  "/playground": typeof PlaygroundRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: "/" | "/account" | "/callback"
+  fullPaths: "/" | "/account" | "/callback" | "/playground"
   fileRoutesByTo: FileRoutesByTo
-  to: "/" | "/account" | "/callback"
-  id: "__root__" | "/" | "/account" | "/callback"
+  to: "/" | "/account" | "/callback" | "/playground"
+  id: "__root__" | "/" | "/account" | "/callback" | "/playground"
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
   CallbackRoute: typeof CallbackRoute
+  PlaygroundRoute: typeof PlaygroundRoute
 }
 
 declare module "@tanstack/react-router" {
@@ -82,6 +92,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof CallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/playground": {
+      id: "/playground"
+      path: "/playground"
+      fullPath: "/playground"
+      preLoaderRoute: typeof PlaygroundRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
   CallbackRoute: CallbackRoute,
+  PlaygroundRoute: PlaygroundRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

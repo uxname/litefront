@@ -41,6 +41,7 @@ type Viewport = { name: string; width: number; height: number };
 const ROUTES: { path: string; label: string }[] = [
   { path: "/", label: "home" },
   { path: "/account", label: "account" },
+  { path: "/playground", label: "playground" },
   { path: "/non-existent-page", label: "404" },
 ];
 

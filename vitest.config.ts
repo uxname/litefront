@@ -28,12 +28,12 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "json", "html"],
       // Floors sit just under a real `npm run test:cov` run (2026-12-26:
-      // 94.2% lines / 93.8% statements / 90.5% branches / 89.8% functions). Raise
+      // 94.7% lines / 93.8% statements / 89.8% branches / 90.9% functions). Raise
       // them in the same change whenever coverage rises — never lower one to
       // dodge a finding; add the missing test.
       thresholds: {
         lines: 93,
-        functions: 88,
+        functions: 89,
         branches: 89,
         statements: 92,
       },

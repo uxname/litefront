@@ -114,6 +114,7 @@ test("agent log harness: capture frontend console + errors + network", async ({
   // Walk the key routes.
   await visit("/", "home");
   await visit("/account", "account");
+  await visit("/playground", "playground");
   await visit("/non-existent-page", "404");
 
   // Exercise the theme + locale switchers (the two things that were broken),

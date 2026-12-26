@@ -16,11 +16,12 @@ test-results/screenshots/
   home-light-desktop.png    home-dark-desktop.png
   home-light-mobile.png     home-dark-mobile.png
   account-light-desktop.png account-dark-desktop.png   ← /account via mock auth
+  playground-light-desktop.png …
   404-light-desktop.png     404-dark-desktop.png
 ```
 
 How the log harness works (`tests/e2e/agent-logs.spec.ts`): it walks the key routes
-(`/`, `/account`, a 404), exercises the theme and locale switchers, and captures every
+(`/`, `/account`, `/playground`, a 404), exercises the theme and locale switchers, and captures every
 console/error/network event. `/account` renders because the harness sets
 `localStorage.isTestAuthenticated` (the mock-auth path). react-scan profiling noise is
 filtered out.
@@ -107,7 +108,6 @@ Grep by the event slug, the way you would grep the backend's `msg` field:
 | `graphql_error` | a GraphQL request failed (after retries) |
 | `auth_error` / `auth_silent_renew_failed` | `react-oidc-context` reported a failure, an unreachable IdP included — it never throws, so nothing else sees these |
 | `avatar_upload_failed` | the avatar upload (a plain fetch, not urql) failed; the message ends with the backend's request id |
-| `clipboard_write_failed` | the browser refused to copy the install command on the home page |
 | `ssr_render_failed` | the **server** render or a loader threw there; carries `method` and `path` |
 | `server_error` | the frontend server wrote to `console.error` outside a request |
 

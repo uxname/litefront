@@ -18,6 +18,17 @@ import { useAuth } from "react-oidc-context";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Header } from "./Header";
 
+const { useQuery } = vi.hoisted(() => ({
+  useQuery: vi.fn((_args: { pause: boolean }) => [
+    { data: undefined },
+    vi.fn(),
+  ]),
+}));
+vi.mock("urql", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("urql")>()),
+  useQuery,
+}));
+
 // `useAuth` is mocked unauthenticated by the global tests/setup.ts; grab the
 // same mocked fn so individual tests can override the auth state.
 const mockedUseAuth = vi.mocked(useAuth);
@@ -79,6 +90,8 @@ describe("Header", () => {
     const signIn = await screen.findByRole("button", { name: "auth_sign_in" });
     expect(signIn).toBeInTheDocument();
     expect(signIn).toHaveAttribute("type", "button");
+    // A guest asks the backend nothing.
+    expect(useQuery.mock.lastCall?.[0]).toMatchObject({ pause: true });
   });
 
   it("calls signinRedirect with the current location when sign-in is clicked", async () => {
@@ -143,6 +156,22 @@ describe("Header", () => {
     expect(
       screen.queryByRole("button", { name: "auth_sign_in" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows the backend's display name over the provider's", async () => {
+    mockedUseAuth.mockReturnValue({
+      ...baseAuth,
+      isAuthenticated: true,
+      user: { profile: { name: "Claim Name", email: "jane@example.com" } },
+    } as never);
+    useQuery.mockReturnValue([
+      { data: { me: { displayName: "Ada Lovelace", avatarUrl: null } } },
+      vi.fn(),
+    ] as never);
+    renderHeader();
+    expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
+    expect(screen.getByText("AL")).toBeInTheDocument();
+    useQuery.mockReturnValue([{ data: undefined }, vi.fn()]);
   });
 
   it("falls back to a generic name when the authenticated profile has no email", async () => {

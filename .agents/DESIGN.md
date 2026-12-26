@@ -19,7 +19,7 @@ which one you are in before choosing how much decoration is allowed.
 
 | | Marketing screens | Applied screens |
 |---|---|---|
-| Where | `src/pages/home`, `src/pages/404` | `src/pages/account` |
+| Where | `src/pages/home`, `src/pages/404`, `src/pages/playground` | `src/pages/account` |
 | Job | make someone want to look | let someone finish a task |
 | Register | generous spacing, large type, gradients, decorative blurred orbs, entrance animations | dense, quiet, no decoration that does not carry meaning |
 | Reference to copy | `src/pages/home` | `src/pages/account` |
@@ -29,8 +29,7 @@ shell, its spacing rhythm, and its use of `Card` before inventing a layout.
 
 This border also decides **local composition versus a new shared component**:
 
-- A marketing flourish that appears once — a gradient headline, an orb, a hover
-  animation — is written inline on that page. Do not promote it to
+- A marketing flourish that appears once — an orb, a hover animation — is written inline on that page. Do not promote it to
   `src/shared/ui`; it would arrive there as a component with one caller and a
   name nobody can reuse.
 - A control that an applied screen needs — anything that takes input, shows
@@ -74,6 +73,7 @@ the next `npx shadcn add` or update stays a clean diff. Every file is a
 | `input`, `textarea` | text controls. Invalid state is `aria-invalid`, styled from it |
 | `dropdown-menu` | every pop-up menu (profile, language, theme). Items, radio groups for a choice, a `destructive` item. Arrow keys, Escape and outside clicks work. **Local change:** items are 44 px tall on a touch screen (`pointer-coarse:min-h-11`) |
 | `tooltip` | a hint on hover/focus, replacing `title=`. Needs `TooltipProvider` — mounted once in `AppProviders`; `ErrorFallback` carries its own. **Local change:** opens after 300 ms, so a passing pointer does not flash it |
+| `alert-dialog` | a question that must be answered before something is deleted. Focus starts on Cancel. The confirm button is a plain `Button`, so the dialog stays open while the request runs |
 | `alert` | a message about something that failed or needs attention, inline in the page. **Local change:** a long title wraps instead of being cut to one line |
 | `avatar` | a picture with a fallback (initials or an icon) while it loads or when it is missing |
 | `badge` | a small label: a role, a status, a hero pill |
@@ -149,8 +149,7 @@ at L 50% in the light theme: white text must keep 4.5:1 on the 90% fill under th
 pointer too. Contrast is needed at rest **and** on hover; axe checks only the first.
 
 `secondary` and `accent` are **neutral** in shadcn (a quiet button fill, a
-hover), not brand colours — the pink in the hero gradient is a palette class on
-purpose.
+hover), not brand colours.
 
 Switching the theme is not your job on a page: it is wired once, pre-paint, and
 the mechanics are described in [ARCHITECTURE.md](./ARCHITECTURE.md).
@@ -158,8 +157,7 @@ the mechanics are described in [ARCHITECTURE.md](./ARCHITECTURE.md).
 ## Layout and responsiveness
 
 The breakpoints in use are the framework defaults, and in practice only three
-appear: `sm`, `md`, `lg`. Do not add custom ones; the hero headline alone steps down
-below 360 px, where its longest Russian word does not fit.
+appear: `sm`, `md`, `lg`. Do not add custom ones.
 
 Spacing and radius use the framework's steps — a one-off `p-[13px]` is how a UI
 stops looking made by one person. The shell numbers are fixed — reuse them rather
@@ -312,8 +310,8 @@ The short list of things that go wrong here, in the order they go wrong:
 3. **A hand-rolled overlay.** Menus, tooltips and anything that floats above
    the page come from shadcn/ui (Radix underneath): focus management, Escape,
    outside clicks and the ARIA roles are already right there, and a
-   `<details>` or a `useState` popover gets every one of them wrong. Need a
-   dialog or a sheet? `npx shadcn add dialog` — there is none yet.
+   `<details>` or a `useState` popover gets every one of them wrong. A confirmation is
+   `alert-dialog`. Need another dialog or a sheet? `npx shadcn add dialog`.
 4. **A rule invented for a pattern this app does not have.** There is no rule
    for a data grid, a paged list or a side navigation, because none of those
    exist in this code. Write the rule when you write the pattern, not before.
@@ -332,7 +330,7 @@ document into fiction.
 ## Visual review checklist
 
 You cannot see the browser, so look at the screenshots. `npm run test:e2e:screens`
-captures the matrix — routes `/`, `/account` and `/non-existent-page`, both
+captures the matrix — routes `/`, `/account`, `/playground` and `/non-existent-page`, both
 themes, at 1280x800 and 390x844 — and [OBSERVABILITY.md](./OBSERVABILITY.md)
 explains how to read them and how to capture a state that no route shows.
 

@@ -1,10 +1,10 @@
 import { signOut, useAuth } from "@features/auth";
 import { LocaleSwitcher } from "@features/locale";
+import { UserAvatar, useMe } from "@features/profile";
 import { ThemeToggle } from "@features/theme";
 import { m } from "@generated/paraglide/messages";
 import { confirmLeave } from "@shared/lib/confirm-leave";
 import { captureMessage } from "@shared/lib/sentry";
-import { Avatar, AvatarFallback, AvatarImage } from "@shared/ui/avatar";
 import { Button } from "@shared/ui/button";
 import {
   DropdownMenu,
@@ -15,7 +15,7 @@ import {
 } from "@shared/ui/dropdown-menu";
 import { Spinner } from "@shared/ui/spinner";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, LogIn, LogOut, Settings, User } from "lucide-react";
+import { ChevronDown, LogIn, LogOut, Settings } from "lucide-react";
 import { type FC, useState } from "react";
 
 /**
@@ -55,7 +55,7 @@ export const HeaderControls: FC = () => {
     void signOut(auth);
   };
 
-  const email = auth.user?.profile.email;
+  const { avatarUrl, displayName } = useMe(auth);
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -66,17 +66,12 @@ export const HeaderControls: FC = () => {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="rounded-full pl-1">
-              <Avatar className="size-6">
-                <AvatarImage src={auth.user?.profile.picture} alt="" />
-                <AvatarFallback>
-                  <User className="size-3 text-muted-foreground" />
-                </AvatarFallback>
-              </Avatar>
-              {/* On phones the avatar is enough: the email is hidden visually only. */}
+              <UserAvatar src={avatarUrl} name={displayName} />
+              {/* On phones the avatar is enough: the name is hidden visually only. */}
               <span className="sr-only text-xs font-semibold sm:not-sr-only sm:max-w-30 sm:truncate">
-                {email || m.profile_fallback_name()}
+                {displayName || m.profile_fallback_name()}
               </span>
-              {/* Not aria-label: the visible email must stay in the name (WCAG 2.5.3). */}
+              {/* Not aria-label: the visible name must stay in the name (WCAG 2.5.3). */}
               <span className="sr-only">{m.profile_settings_title()}</span>
               <ChevronDown className="size-3 text-muted-foreground" />
             </Button>

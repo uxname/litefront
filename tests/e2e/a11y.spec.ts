@@ -22,6 +22,7 @@ const blockingViolations = async (page: Page) => {
 const ROUTES = [
   { path: "/", name: "home" },
   { path: "/account", name: "account" },
+  { path: "/playground", name: "playground" },
   { path: "/non-existent-page", name: "404" },
 ];
 
@@ -54,7 +55,7 @@ for (const theme of ["light", "dark"] as const) {
 // language and the title with it.
 test("the crash screen keeps the language and a title", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/playground");
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: /crash application/i }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");

@@ -25,6 +25,10 @@ type Mutation {
   addTestJob(message: String!): Boolean!
   """Echo mutation — returns the input text (ADMIN only, dev utility)"""
   echo(text: String!): String!
+  """
+  Clear the current user's avatar and permanently delete the uploaded file behind it
+  """
+  removeAvatar: Profile!
   """Update the current user profile fields"""
   updateProfile(input: ProfileUpdateInput!): Profile!
 }

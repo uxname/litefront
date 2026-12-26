@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-/* A real crash of a page. The home page's "Crash application" button is not one:
+/* A real crash of a page. The playground's "Crash application" button is not one:
    it hands its error straight to GlobalErrorBoundary, while a page that throws is
    caught by the router first and is reported only by `defaultOnCatch`
    (src/router.tsx). */

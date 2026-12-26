@@ -7,7 +7,7 @@ import { ErrorSimulator } from "./ErrorSimulator";
 afterEach(cleanup);
 
 // The global paraglide mock makes each message key echo its own name, so the
-// crash button's label renders as the literal "home_crash_app".
+// crash button's label renders as the literal "playground_crash_app".
 describe("ErrorSimulator", () => {
   it("renders the crash button and hint", () => {
     render(
@@ -16,9 +16,9 @@ describe("ErrorSimulator", () => {
       </ErrorBoundary>,
     );
     expect(
-      screen.getByRole("button", { name: /home_crash_app/ }),
+      screen.getByRole("button", { name: /playground_crash_app/ }),
     ).toBeInTheDocument();
-    expect(screen.getByText("home_error_sim_hint")).toBeInTheDocument();
+    expect(screen.getByText("playground_error_sim_hint")).toBeInTheDocument();
   });
 
   it("propagates a simulated error to the surrounding ErrorBoundary on click", async () => {
@@ -35,7 +35,9 @@ describe("ErrorSimulator", () => {
       </ErrorBoundary>,
     );
 
-    await user.click(screen.getByRole("button", { name: /home_crash_app/ }));
+    await user.click(
+      screen.getByRole("button", { name: /playground_crash_app/ }),
+    );
 
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Simulated Critical Failure: This is a test of the Error Boundary system.",

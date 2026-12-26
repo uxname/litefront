@@ -15,6 +15,7 @@ const VIEWS = [
 const ROUTES = [
   { path: "/", ready: "main h1" },
   { path: "/account", ready: "#displayName" },
+  { path: "/playground", ready: "main h1" },
   { path: "/non-existent-page", ready: "main h1" },
 ];
 

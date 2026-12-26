@@ -16,16 +16,16 @@ export const ErrorSimulator: FC = () => {
         className="absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-destructive to-warning"
       />
       <Badge className="bg-destructive/10 font-bold whitespace-normal text-destructive uppercase">
-        <Bug /> {m.home_error_boundary_badge()}
+        <Bug /> {m.playground_error_boundary_badge()}
       </Badge>
 
       <div className="w-full space-y-1 text-center">
         <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
-          {m.home_debug_tool()}
+          {m.playground_debug_tool()}
         </p>
-        <h3 className="text-xl font-bold tracking-tight">
-          {m.home_system_resilience()}
-        </h3>
+        <h2 className="text-xl font-bold tracking-tight">
+          {m.playground_system_resilience()}
+        </h2>
       </div>
 
       <Button
@@ -40,11 +40,11 @@ export const ErrorSimulator: FC = () => {
         className="w-full max-w-[200px] shadow-lg hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0"
       >
         <Zap className="fill-current" />
-        {m.home_crash_app()}
+        {m.playground_crash_app()}
       </Button>
 
       <p className="max-w-[220px] text-center text-xs text-muted-foreground">
-        {m.home_error_sim_hint()}
+        {m.playground_error_sim_hint()}
       </p>
     </Card>
   );

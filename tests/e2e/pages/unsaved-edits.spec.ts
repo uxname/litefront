@@ -46,7 +46,7 @@ const pickRussian = async (page: Page) => {
 };
 
 const signOut = async (page: Page) => {
-  await page.getByRole("button", { name: /test@.*profile/i }).click();
+  await page.getByRole("button", { name: /ada test.*profile/i }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
 };
 
