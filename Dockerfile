@@ -43,6 +43,10 @@ RUN npm run build
 # static Caddy host now that rendering happens on the server).
 FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runtime
 
+# Alpine fixes newer than the pinned base; npm is dropped because the server runs on
+# node alone and npm's bundled packages carry most of the image's known CVEs.
+RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
 WORKDIR /app
 
 ENV NODE_ENV=production
