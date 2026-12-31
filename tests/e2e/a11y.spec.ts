@@ -1,9 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
-/** Serious and critical axe violations of what the page shows now. */
+/**
+ * Serious and critical axe violations of what the page shows now, against
+ * WCAG 2.0 to 2.2 level A and AA. axe leaves its target-size rule (WCAG 2.2,
+ * 2.5.8) off by default, so it is switched on here.
+ */
 const blockingViolations = async (page: Page) => {
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .options({ rules: { "target-size": { enabled: true } } })
+    .analyze();
   return violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")
     .map((v) => ({

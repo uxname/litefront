@@ -94,7 +94,10 @@ for (const id of ids.flatMap((i) => THEMES.map((theme) => ({ i, theme })))) {
   if (rendered) {
     // Reduced motion: entrance animations would be measured mid-fade.
     await page.emulateMedia({ reducedMotion: "reduce" });
-    const { violations } = await new AxeBuilder({ page }).analyze();
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .options({ rules: { "target-size": { enabled: true } } })
+      .analyze();
     for (const v of violations.filter((x) => BLOCKING.has(x.impact ?? ""))) {
       errors.push(`a11y ${v.id}: ${v.nodes[0]?.target.join(" ")}`);
     }
