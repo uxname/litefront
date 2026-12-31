@@ -14,7 +14,7 @@ name: litefront
 
 services:
   app:
-    image: "${IMAGE_REGISTRY:-}litefront:${IMAGE_TAG:-latest}"
+    image: "${IMAGE_REGISTRY:-}litefront:${IMAGE_TAG:?set IMAGE_TAG to an immutable tag such as v1.2.0, not latest}"
     restart: unless-stopped
     # The server writes nothing to disk and binds an unprivileged port.
     read_only: true
