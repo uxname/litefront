@@ -19,7 +19,7 @@ the root `AGENTS.md` adds what spans both sides.
 
 | Your task | Read |
 |---|---|
-| **Add** a page, route, slice, component, store, GraphQL operation; touch **SSR**, entry files, auth or locale | [.agents/ARCHITECTURE.md](./.agents/ARCHITECTURE.md) |
+| **Add** a page, route, slice, component, store, GraphQL operation, a list, a permission check; touch **SSR**, entry files, auth or locale | [.agents/ARCHITECTURE.md](./.agents/ARCHITECTURE.md) |
 | **Tests** or stories to write, a coverage floor blocks you | [.agents/TESTING.md](./.agents/TESTING.md) |
 | **Design** a screen: components, tokens, layout, states, UI copy | [.agents/DESIGN.md](./.agents/DESIGN.md) |
 | **See** the running app, debug a symptom, trace a production error | [.agents/OBSERVABILITY.md](./.agents/OBSERVABILITY.md) |

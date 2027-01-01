@@ -149,4 +149,40 @@ list — add new aliases to both or knip reports phantom dead code.
   `PUBLISHED_KEYS` in `src/shared/config/runtime-config.test.ts`. A value the backend
   must agree on also goes to the meta-repo's `docs/ENV-CONTRACT.md`.
 
+## Permissions and lists — copy the People screen
+
+### What only some people may see
+
+- Ask with `useCan(auth, "PROFILES_VIEW")` (`@features/profile`); it reads
+  `me.permissions`. **It only hides.** The server is the guard: it refuses the request
+  whatever the screen shows, so never treat a hidden button as protection.
+- Hide both ways in: the menu entry (`HeaderControls`) and the page (the gate in
+  `src/pages/people/ui/index.tsx`, which also says "access denied" to a typed address).
+  The gate mounts the content only when allowed, so nothing is asked for in vain.
+- A `FORBIDDEN` answer means the permissions changed since `me` was read: re-read `me`.
+- Give every error code of a mutation its own sentence
+  (`src/pages/people/lib/errors.ts`).
+
+### A list
+
+| | Numbered pages | "Load more" |
+|---|---|---|
+| For | tables an administrator searches and comes back to | feeds, anything read from the top down |
+| Copy | `src/pages/people` (`profilePage`) | `src/features/profile/ui/PeopleFeed.tsx`, shown on `/playground` (`profiles`) |
+| Block | `@shared/ui/pagination` | `@shared/ui/load-more` |
+
+- **Numbered:** page, search, filter and sort live in the address: parse it in
+  `lib/search.ts` (drop what makes no sense), hand it to the route's `validateSearch`.
+  A new filter or order goes back to page 1; typing replaces the history entry.
+  Handle four states: loading, error with retry, nothing matches, page no longer exists.
+- **Load more:** add `relayPagination()` for the field in
+  `src/shared/api/cache-config.ts` and **always send `first`**: a page cached with no
+  arguments is skipped and the list stays empty. Keep the rows when a next page fails.
+- **After a mutation** the cache patches an item by `__typename` and `id` in every list.
+  It cannot move the item in or out of one: in `cache-config.ts`, drop every cached
+  argument variant whose filter or order the change touches (`accessChanged`). A
+  "load more" list with such a filter, on the same screen as the change, must also set
+  its cursor back to the first page.
+- List wrappers (connection, edge, page) have no `id`: give them `() => null` keys there.
+
 Code style and TypeScript conventions: [CODING_STANDARDS.md](./CODING_STANDARDS.md).

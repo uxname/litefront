@@ -70,6 +70,7 @@ the next `npx shadcn add` or update stays a clean diff. Every file is a
 | `button` | every clickable action. Shrinks a little while pressed. `aria-disabled` looks like `disabled` but keeps the keyboard focus: for a button that switches itself off, with a handler that refuses the click. `variant` default (filled accent) / outline / secondary / ghost / destructive / link, `size` xs / sm / default / lg / icon…. Icons go in as children, sized by the button. A link that looks like a button is `<Button asChild><Link/></Button>` — never a `<button>` inside an `<a>`. **Local change:** defaults to `type="button"`, so a stray button in a form cannot submit it; the focus ring, the press and the dark destructive hover differ too (comment in the file) |
 | `card` | the default container for applied content: `Card` › `CardHeader` (`CardTitle`, `CardDescription`, `CardAction`) › `CardContent` › `CardFooter`. A divided header is `<CardHeader className="border-b">` |
 | `field`, `label` | a form row: `Field` › `FieldLabel` + control + `FieldDescription` or `FieldError` (`role="alert"`, renders nothing without a message). `data-invalid` on `Field`, `aria-invalid` on the control |
+| `pagination`, `load-more` | ours: numbered page links (the caller supplies the link), and the button under a cursor list. Which one: [ARCHITECTURE.md](./ARCHITECTURE.md#a-list) |
 | `input`, `textarea` | text controls. Invalid state is `aria-invalid`, styled from it |
 | `dropdown-menu` | every pop-up menu (profile, language, theme). Items, radio groups for a choice, a `destructive` item. Arrow keys, Escape and outside clicks work. **Local change:** items are 44 px tall on a touch screen (`pointer-coarse:min-h-11`) |
 | `tooltip` | a hint on hover/focus, replacing `title=`. Needs `TooltipProvider` — mounted once in `AppProviders`; `ErrorFallback` carries its own. **Local change:** opens after 300 ms, so a passing pointer does not flash it |
@@ -313,8 +314,8 @@ The short list of things that go wrong here, in the order they go wrong:
    `<details>` or a `useState` popover gets every one of them wrong. A confirmation is
    `alert-dialog`. Need another dialog or a sheet? `npx shadcn add dialog`.
 4. **A rule invented for a pattern this app does not have.** There is no rule
-   for a data grid, a paged list or a side navigation, because none of those
-   exist in this code. Write the rule when you write the pattern, not before.
+   for a data grid or a side navigation, because neither
+   exists in this code. Write the rule when you write the pattern, not before.
 
 ## Known deviations
 
@@ -330,7 +331,7 @@ document into fiction.
 ## Visual review checklist
 
 You cannot see the browser, so look at the screenshots. `npm run test:e2e:screens`
-captures the matrix — routes `/`, `/account`, `/playground` and `/non-existent-page`, both
+captures the matrix — routes `/`, `/account`, `/playground`, `/people` and `/non-existent-page`, both
 themes, at 1280x800 and 390x844 — and [OBSERVABILITY.md](./OBSERVABILITY.md)
 explains how to read them and how to capture a state that no route shows.
 

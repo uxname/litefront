@@ -27,15 +27,15 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],
-      // Floors sit just under a real `npm run test:cov` run (2026-12-26:
-      // 94.7% lines / 93.8% statements / 89.8% branches / 90.9% functions). Raise
+      // Floors sit just under a real `npm run test:cov` run (2027-01-01:
+      // 96.4% lines / 95.3% statements / 91.3% branches / 94% functions). Raise
       // them in the same change whenever coverage rises — never lower one to
       // dodge a finding; add the missing test.
       thresholds: {
-        lines: 93,
-        functions: 89,
-        branches: 89,
-        statements: 92,
+        lines: 95,
+        functions: 93,
+        branches: 90,
+        statements: 94,
       },
       exclude: [
         "node_modules/**",
