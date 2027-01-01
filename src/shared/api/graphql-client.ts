@@ -74,10 +74,12 @@ export const createGraphQLClient = (accessToken?: string): Client => {
         maxDelayMs: RETRY_MAX_DELAY_MS,
         randomDelay: true,
         maxNumberAttempts: 3,
-        // Retry only network-level failures; GraphQL/business errors are not
-        // retried. Neither is a 429, where a retry spends more of the same budget,
+        // Retry only a read that failed at network level: a mutation may have
+        // been applied before the connection dropped. GraphQL/business errors
+        // are not retried. Neither is a 429, where a retry spends more of the same budget,
         // nor a timeout: three of them would keep the user waiting for a minute.
-        retryIf: (error) =>
+        retryIf: (error, operation) =>
+          operation.kind === "query" &&
           Boolean(error?.networkError) &&
           error.response?.status !== 429 &&
           error.networkError?.name !== "TimeoutError",

@@ -196,4 +196,20 @@ describe("a request that fails below GraphQL", () => {
     expect((await result).error?.networkError?.message).toBe("Failed to fetch");
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
+
+  // The server may have applied it before the connection dropped.
+  it("sends a mutation once when the connection is lost", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetchMock = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const result = createGraphQLClient()
+      .mutation("mutation { touch }", {})
+      .toPromise();
+    await vi.runAllTimersAsync();
+    expect((await result).error?.networkError?.message).toBe("Failed to fetch");
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
 });
