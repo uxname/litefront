@@ -37,7 +37,7 @@ export type ProfileRole =
 
 /** What a list of profiles can be sorted by. */
 export type ProfileSortField =
-  /** When the profile was created. */
+  /** When the profile was created. Sorted by id, which is given out in creation order. */
   | 'CREATED_AT'
   /** Display name, ignoring case; profiles without one sort as an empty name. */
   | 'DISPLAY_NAME';
