@@ -45,6 +45,8 @@ const server = {
   /** The next change, or list read, is refused with this code. */
   refuseChange: "",
   refuseList: "",
+  /** The change is applied, and its answer never arrives. */
+  loseAnswer: false,
 };
 
 const answer = (name: string, variables: Record<string, never>) => {
@@ -119,10 +121,13 @@ const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     variables: body.variables,
     address: url.search,
   });
-  return new Response(
-    JSON.stringify(answer(body.operationName, body.variables ?? {})),
-    { headers: { "content-type": "application/json" } },
-  );
+  const reply = answer(body.operationName, body.variables ?? {});
+  if (server.loseAnswer && !body.operationName.startsWith("People")) {
+    if (body.operationName !== "Me") throw new TypeError("Failed to fetch");
+  }
+  return new Response(JSON.stringify(reply), {
+    headers: { "content-type": "application/json" },
+  });
 };
 
 const show = (address = "/people") => {
@@ -181,6 +186,7 @@ beforeEach(() => {
   server.asked = [];
   server.refuseChange = "";
   server.refuseList = "";
+  server.loseAnswer = false;
 });
 
 // A whole screen with its router and cache: slow to draw on a loaded machine.
@@ -344,7 +350,9 @@ describe("People page", () => {
     ["LAST_ADMIN", "people_error_last_admin"],
     ["SELF_BLOCK", "people_error_self_block"],
     ["NOT_FOUND", "people_error_not_found"],
-    ["INTERNAL_SERVER_ERROR", "people_change_error"],
+    ["BAD_USER_INPUT", "people_change_error"],
+    // The server may have failed after saving: not a refusal.
+    ["INTERNAL_SERVER_ERROR", "people_change_unknown"],
   ])("says why a role change failed (%s)", async (code, text) => {
     server.refuseChange = code;
     show();
@@ -352,6 +360,39 @@ describe("People page", () => {
     await openActions(2);
     await userEvent.click(item("menuitemcheckbox", "role_admin"));
     expect(await screen.findByRole("alert")).toHaveTextContent(text);
+  });
+
+  it("says a lost answer is unknown, and shows what the server holds", async () => {
+    server.loseAnswer = true;
+    show();
+    await name(2);
+    await openActions(2);
+    await userEvent.click(item("menuitem", "people_block"));
+    await userEvent.click(screen.getByRole("button", { name: "people_block" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "people_change_unknown",
+    );
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(row(2)).getByText("people_blocked")).toBeInTheDocument(),
+    );
+    expect(server.asked.filter((a) => a.name === "BlockProfile")).toHaveLength(
+      1,
+    );
+  });
+
+  it("reads itself again when giving up the admin role gets no answer", async () => {
+    server.people[1].roles = ["ADMIN"];
+    show();
+    await name(1);
+    await openActions(1);
+    await userEvent.click(item("menuitemcheckbox", "role_admin"));
+    server.permissions = [];
+    server.loseAnswer = true;
+    await userEvent.click(
+      screen.getByRole("button", { name: "people_leave_admin" }),
+    );
+    expect(await screen.findByText("error_access_denied")).toBeInTheDocument();
   });
 
   it("takes a person out of a role-filtered page, cached variants included", async () => {

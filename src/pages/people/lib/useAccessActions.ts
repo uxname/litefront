@@ -9,7 +9,7 @@ import { m } from "@generated/paraglide/messages";
 import { toast } from "@shared/ui/sonner";
 import { useState } from "react";
 import { type CombinedError, useMutation } from "urql";
-import { changeErrorMessage, errorCode } from "./errors";
+import { changeErrorMessage, errorCode, isRefusal } from "./errors";
 
 export type Person = AdminProfileFieldsFragment;
 
@@ -24,9 +24,12 @@ export interface Question {
 
 /**
  * Role, block and unblock. One at a time; a failure is kept to be shown.
- * `onRefused` re-reads what the caller may do, `onGone` the list.
+ * `onRefused` re-reads what the caller may do, `onStale` the list.
  */
-export const useAccessActions = (onRefused: () => void, onGone: () => void) => {
+export const useAccessActions = (
+  onRefused: () => void,
+  onStale: () => void,
+) => {
   const [, setRoles] = useMutation(SetProfileRolesDocument);
   const [, block] = useMutation(BlockProfileDocument);
   const [, unblock] = useMutation(UnblockProfileDocument);
@@ -46,8 +49,18 @@ export const useAccessActions = (onRefused: () => void, onGone: () => void) => {
     setPendingId(undefined);
     if (result.error) {
       setError(changeErrorMessage(result.error));
-      if (errorCode(result.error) === "FORBIDDEN") onRefused();
-      if (errorCode(result.error) === "NOT_FOUND") onGone();
+      const code = errorCode(result.error);
+      const unknown = !isRefusal(result.error);
+      // One's own role may be gone, which only reading `me` again tells.
+      if (
+        code === "FORBIDDEN" ||
+        (unknown && question?.kind === "leave-admin")
+      ) {
+        onRefused();
+      }
+      if (code === "NOT_FOUND" || unknown) onStale();
+      // The truth is in the row, not behind a dialog that offers to repeat.
+      if (unknown) setQuestion(undefined);
       return;
     }
     setQuestion(undefined);
