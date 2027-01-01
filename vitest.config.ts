@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { parse } from "dotenv";
 import { defineConfig } from "vitest/config";
 
 // Vitest runs in its own config — WITHOUT the TanStack Start plugin — so unit
@@ -19,6 +21,9 @@ export default defineConfig({
     // --localstorage-file and shadows jsdom's — every storage test then fails.
     execArgv: ["--no-experimental-webstorage"],
     globals: true,
+    // The tests expect the example addresses; a checkout whose .env moves the ports
+    // (several agents on one machine) must not turn them red.
+    env: parse(readFileSync(".env.example")),
     // Clear mock call history between tests for isolation. (restoreMocks is
     // intentionally NOT enabled: it would wipe the implementations of the global
     // vi.fn mocks defined once in tests/setup.ts — matchMedia, useAuth, …)
