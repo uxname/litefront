@@ -161,7 +161,8 @@ cp -n .env.example .env && docker compose up -d
 
 **From source:**
 
-1. **Install dependencies**
+1. **Install dependencies** (Node >= 26.15.1, npm >= 11.18; the install rules are in
+   [QUALITY-GATES.md](./.agents/QUALITY-GATES.md#dependencies))
 
     ```bash
     npm install

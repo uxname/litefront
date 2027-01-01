@@ -8,7 +8,8 @@ WORKDIR /app
 # (npm ci, not npm install). .git is not in the build context (see
 # .dockerignore), so the `prepare` script (lefthook install) is made
 # non-fatal without git in package.json.
-COPY package*.json ./
+# .npmrc too: without it the image would install with no script allow-list.
+COPY package*.json .npmrc ./
 RUN npm ci
 
 # Copy the rest of the application code

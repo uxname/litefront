@@ -13,6 +13,11 @@ npm run verify:push    # what pre-push runs
 ```
 
 Each one expands in `package.json`; read the script there for what it covers today.
+`verify:push` builds Storybook first, then runs the history secrets scan, tests with
+coverage, E2E and `stories:check` side by side (`run-p`): the first failure stops the
+others, each step's output is printed as one block, and `storybook-build/` is removed
+either way. The build goes first because it and the E2E build both compile into
+`src/generated/paraglide`, which the tests read.
 `check` only reports: when it goes red on formatting, run `npm run lint:fix` and
 commit the result.
 
@@ -64,6 +69,22 @@ Individual commands, when you need to narrow things down: `lint`, `lint:fix`,
 - Before the first E2E run or push, install the browser:
   [TESTING.md → Playwright (E2E)](./TESTING.md#playwright-e2e).
 
+## Several checkouts side by side
+
+One checkout (clone or worktree) per agent: builds write into the checkout. Between
+checkouts, move the shared names with environment variables:
+
+| What | Variable | Default |
+|---|---|---|
+| Dev and preview server, host port of `docker-compose.yml` | `PORT` | 3000 |
+| E2E server; `runtime-config.spec.ts` takes ports above it | `E2E_PORT` (steps of 100) | 3110 |
+| Storybook dev server / preview | `STORYBOOK_PORT` / `STORYBOOK_PREVIEW_PORT` | 61000 / 61001 |
+| Compose project (containers, volumes) | `COMPOSE_PROJECT_NAME` | `litefront` |
+| Image tag built by compose | `IMAGE_TAG` | `latest` |
+
+A moved `PORT` takes `VITE_BASE_URL`, `VITE_OIDC_REDIRECT_URI` and the backend's
+`CORS_ORIGIN` with it.
+
 ## Dependencies
 
 - No bot bumps anything (meta ADR-0012): updates are a deliberate sweep, GitHub
@@ -79,6 +100,12 @@ Individual commands, when you need to narrow things down: `lint`, `lint:fix`,
 - After updating, re-run the **full** `verify:push`: major bumps of test tooling,
   linters and the FSD plugin change *rules*, not just code, and only the wide gate
   catches that.
+- The committed `.npmrc` refuses versions younger than 3 days (`min-release-age`); for
+  an urgent security fix pass `--min-release-age=0` on that one command. `npm ci` does
+  not apply it to what the lockfile already pins.
+- A dependency's install script runs only when `allowScripts` in `package.json` lists
+  the package; any other one fails the install (`strict-allow-scripts`, npm >= 11.18).
+  Read the script, then add `"name": true` — or `false` to keep it from running.
 - To force a transitive version (usually to close a vulnerability upstream
   hasn't), add it to the `overrides` block of `package.json`, and its reason to meta
   ADR-0012, which explains every entry there. Review them after each update: remove one, `npm install`, `npm audit` — if

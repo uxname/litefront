@@ -20,9 +20,13 @@ const BOOT_TIMEOUT_MS = 30_000;
 
 /* Ports are derived from the worker index (this file runs once per browser
    project, in parallel) so two workers never fight over a port, and they start
-   above the port playwright.config.ts runs the suite's own server on (3110). */
+   above the port the suite's own server runs on (3110, or E2E_PORT), so two
+   checkouts with different E2E_PORT values do not collide either. */
 const portFor = (offset: number) =>
-  3120 + test.info().parallelIndex * 10 + offset;
+  Number(new URL(test.info().project.use.baseURL as string).port) +
+  10 +
+  test.info().parallelIndex * 10 +
+  offset;
 
 /* A complete, valid container environment, tagged so two of them can never be
    confused. Written out here as plain strings on purpose: reading the expected

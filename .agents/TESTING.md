@@ -85,9 +85,9 @@ npx playwright test -g "login works"            # one test by name
 ## Stories (Storybook)
 
 ```bash
-npm run storybook:serve     # develop stories (http://localhost:61000)
+npm run storybook:serve     # develop stories (http://localhost:61000, STORYBOOK_PORT to move it)
 npm run storybook:build     # also part of the pre-push gate, then cleaned up
-npm run stories:check       # opens every built story headlessly, in both themes;
+npm run stories:check       # opens every built story headlessly, in both themes, in parallel;
                             # fails on a throw, a console error, an empty canvas
                             # or a serious/critical axe (a11y) violation
 ```

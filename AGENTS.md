@@ -28,8 +28,10 @@ the root `AGENTS.md` adds what spans both sides.
 
 ## Guardrails
 
-- **Regenerate `src/generated/**`** (GraphQL via `npm run gen`, the route tree and
-  Paraglide on dev/build); hand edits are lost and no gate notices them.
+- **Regenerate `src/generated/**`** (the route tree and Paraglide on dev/build; GraphQL via
+  `npm run gen`, or inside LiteStack, with no backend running,
+  `node scripts/check-graphql-schema.mjs --write` at its root). Hand edits are lost, and no
+  gate here notices them.
 - **Keep the server stateless.** Production runs several copies behind one proxy: state
   lives in the browser, the backend or the request — not in process memory, not on the
   container's filesystem, not in an assumption that the next request hits the same copy.
