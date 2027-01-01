@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { stubPeople } from "./people-server";
 
 /**
  * Serious and critical axe violations of what the page shows now, against
@@ -30,6 +31,7 @@ const ROUTES = [
   { path: "/", name: "home" },
   { path: "/account", name: "account" },
   { path: "/playground", name: "playground" },
+  { path: "/people", name: "people" },
   { path: "/non-existent-page", name: "404" },
 ];
 
@@ -49,6 +51,7 @@ for (const theme of ["light", "dark"] as const) {
           JSON.stringify({ state: { theme: t }, version: 1 }),
         );
       }, theme);
+      if (route.name === "people") await stubPeople(page);
       await page.goto(route.path);
       await page.waitForLoadState("networkidle");
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);

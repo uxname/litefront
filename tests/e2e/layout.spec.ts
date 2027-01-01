@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { stubPeople } from "./people-server";
 
 /**
  * Nothing may stick out sideways. 320 px is a small phone, and a 1280 px screen
@@ -16,6 +17,7 @@ const ROUTES = [
   { path: "/", ready: "main h1" },
   { path: "/account", ready: "#displayName" },
   { path: "/playground", ready: "main h1" },
+  { path: "/people", ready: "main li h2" },
   { path: "/non-existent-page", ready: "main h1" },
 ];
 
@@ -46,6 +48,7 @@ for (const locale of ["en", "ru"]) {
                 __typename: "Profile",
                 id: 1,
                 roles: ["USER", "ADMIN"],
+                permissions: [],
                 avatarUrl: null,
                 displayName: "Ada Test",
                 bio: null,
@@ -56,8 +59,10 @@ for (const locale of ["en", "ru"]) {
           },
         }),
       );
+      // The lists, with their long names: these two need a server's answers.
+      if (path === "/people" || path === "/playground") await stubPeople(page);
       await page.goto(path);
-      await expect(page.locator(ready)).toBeVisible();
+      await expect(page.locator(ready).first()).toBeVisible();
       await expect(page.locator("header [data-slot=avatar]")).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
 

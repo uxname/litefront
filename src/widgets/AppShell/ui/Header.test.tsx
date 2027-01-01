@@ -165,7 +165,15 @@ describe("Header", () => {
       user: { profile: { name: "Claim Name", email: "jane@example.com" } },
     } as never);
     useQuery.mockReturnValue([
-      { data: { me: { displayName: "Ada Lovelace", avatarUrl: null } } },
+      {
+        data: {
+          me: {
+            displayName: "Ada Lovelace",
+            avatarUrl: null,
+            permissions: [],
+          },
+        },
+      },
       vi.fn(),
     ] as never);
     renderHeader();
@@ -242,6 +250,31 @@ describe("Header", () => {
       await screen.findByRole("menuitem", { name: "profile_settings_title" }),
     ).toHaveAttribute("href", "/account");
   });
+
+  it.each([
+    [["PROFILES_VIEW"], 1],
+    [["DEV_TOOLS"], 0],
+  ])(
+    "offers People only with the permission (%s)",
+    async (permissions, links) => {
+      const user = userEvent.setup();
+      mockedUseAuth.mockReturnValue({
+        ...baseAuth,
+        isAuthenticated: true,
+        user: { profile: { email: "jane@example.com" } },
+      } as never);
+      useQuery.mockReturnValue([
+        { data: { me: { permissions } } },
+        vi.fn(),
+      ] as never);
+      renderHeader();
+      await openProfileMenu(user);
+      await screen.findByRole("menuitem", { name: "auth_logout" });
+      const items = screen.queryAllByRole("menuitem", { name: "people_title" });
+      expect(items).toHaveLength(links);
+      useQuery.mockReturnValue([{ data: undefined }, vi.fn()]);
+    },
+  );
 
   it("always renders the locale and theme controls", async () => {
     renderHeader();

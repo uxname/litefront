@@ -1,6 +1,6 @@
 import { signOut, useAuth } from "@features/auth";
 import { LocaleSwitcher } from "@features/locale";
-import { UserAvatar, useMe } from "@features/profile";
+import { UserAvatar, useCan, useMe } from "@features/profile";
 import { ThemeToggle } from "@features/theme";
 import { m } from "@generated/paraglide/messages";
 import { confirmLeave } from "@shared/lib/confirm-leave";
@@ -15,7 +15,7 @@ import {
 } from "@shared/ui/dropdown-menu";
 import { Spinner } from "@shared/ui/spinner";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, LogIn, LogOut, Settings } from "lucide-react";
+import { ChevronDown, LogIn, LogOut, Settings, Users } from "lucide-react";
 import { type FC, useState } from "react";
 
 /**
@@ -56,6 +56,7 @@ export const HeaderControls: FC = () => {
   };
 
   const { avatarUrl, displayName } = useMe(auth);
+  const seesPeople = useCan(auth, "PROFILES_VIEW").allowed;
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -83,6 +84,14 @@ export const HeaderControls: FC = () => {
                 {m.profile_settings_title()}
               </Link>
             </DropdownMenuItem>
+            {seesPeople && (
+              <DropdownMenuItem asChild>
+                <Link to="/people">
+                  <Users />
+                  {m.people_title()}
+                </Link>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={handleSignOut}>
               <LogOut />

@@ -8,6 +8,7 @@ import {
   type Page,
   test,
 } from "@playwright/test";
+import { stubPeople } from "./people-server";
 
 /**
  * Agent screenshot harness — gives an AI agent EYES on the rendered UI.
@@ -42,6 +43,7 @@ const ROUTES: { path: string; label: string }[] = [
   { path: "/", label: "home" },
   { path: "/account", label: "account" },
   { path: "/playground", label: "playground" },
+  { path: "/people", label: "people" },
   { path: "/non-existent-page", label: "404" },
 ];
 
@@ -115,6 +117,8 @@ test("agent screenshot harness: capture routes × themes × viewports", async ({
   browser,
   baseURL,
 }) => {
+  // Every route in four shots, under the load of the whole suite.
+  test.setTimeout(90_000);
   mkdirSync(OUT_DIR, { recursive: true });
   const origin = baseURL ?? "http://localhost:3000";
   const breakages: Breakage[] = [];
@@ -127,6 +131,10 @@ test("agent screenshot harness: capture routes × themes × viewports", async ({
       watchForBreakage(page, origin, breakages);
 
       for (const route of ROUTES) {
+        // These two show people, which takes a server's answers.
+        if (route.label === "people" || route.label === "playground") {
+          await stubPeople(page);
+        }
         await page.goto(route.path);
         await page.waitForLoadState("networkidle").catch(() => {});
         // Belt-and-suspenders: ensure the theme attribute is set before the shot.
