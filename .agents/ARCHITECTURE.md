@@ -161,7 +161,9 @@ list — add new aliases to both or knip reports phantom dead code.
   The gate mounts the content only when allowed, so nothing is asked for in vain.
 - A `FORBIDDEN` answer means the permissions changed since `me` was read: re-read `me`.
 - Give every error code of a mutation its own sentence
-  (`src/pages/people/lib/errors.ts`).
+  (`src/pages/people/lib/errors.ts`). **No answer is not a refusal:** after a lost
+  connection or an `INTERNAL_SERVER_ERROR` the change may have been saved, so say it is
+  unknown, read the data again, and never send the mutation a second time by itself.
 
 ### A list
 
@@ -172,7 +174,14 @@ list — add new aliases to both or knip reports phantom dead code.
 | Block | `@shared/ui/pagination` | `@shared/ui/load-more` |
 
 - **Numbered:** page, search, filter and sort live in the address: parse it in
-  `lib/search.ts` (drop what makes no sense), hand it to the route's `validateSearch`.
+  `lib/search.ts`, hand it to the route's `validateSearch`. **Return every key, with
+  `undefined` for a bad value; never leave a key out.** The router lays the result over
+  the raw address, so a left-out key keeps what was typed (`?role=ROOT` reaches the
+  server). A unit test of the parser cannot see this: open a bad address in an E2E test.
+  **What is in the address gets logged:** a reload or a shared link sends it to the
+  frontend server and every proxy on the way, and their access logs keep it (sending the
+  API request as POST, as `PeopleList` does, does not change that). Keep a sensitive
+  search or filter in component state instead; it is then lost on reload.
   A new filter or order goes back to page 1; typing replaces the history entry.
   Handle four states: loading, error with retry, nothing matches, page no longer exists.
 - **Load more:** add `relayPagination()` for the field in

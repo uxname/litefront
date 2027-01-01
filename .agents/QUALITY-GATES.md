@@ -83,7 +83,11 @@ checkouts, move the shared names with environment variables:
 | Image tag built by compose | `IMAGE_TAG` | `latest` |
 
 A moved `PORT` takes `VITE_BASE_URL`, `VITE_OIDC_REDIRECT_URI` and the backend's
-`CORS_ORIGIN` with it.
+`CORS_ORIGIN` with it. A moved backend port takes `VITE_GRAPHQL_API_URL` with it.
+
+The Docker image cannot use the mock sign-in: `VITE_MOCK_AUTH` is read at build time,
+`.env` is not in the build context and compose passes no build argument for it. A second
+stack that signs in with the mock runs the frontend on the host.
 
 ## Dependencies
 
