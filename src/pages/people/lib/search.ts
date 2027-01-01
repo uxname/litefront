@@ -25,24 +25,27 @@ export const SEARCH_MAX = 100;
 const PAGE_MAX = 1_000_000;
 
 /**
- * The address is typed by anyone: whatever makes no sense is dropped. The router
- * reads `?q=42` as a number.
+ * The address is typed by anyone: whatever makes no sense is `undefined`. Every
+ * key is returned, never left out: the router lays this result over the raw
+ * address, so a left-out key keeps what was typed. The router reads `?q=42` as
+ * a number.
  */
 export const parsePeopleSearch = (
   search: Record<string, unknown>,
 ): PeopleSearch => {
-  const out: PeopleSearch = {};
   const page = Number(search.page);
-  if (Number.isInteger(page) && page > 1) out.page = Math.min(page, PAGE_MAX);
-  if (typeof search.q === "string" || typeof search.q === "number") {
-    const q = String(search.q).replaceAll("\0", "").slice(0, SEARCH_MAX);
-    if (q) out.q = q;
-  }
-  const role = ROLES.find((r) => r === search.role);
-  if (role) out.role = role;
+  const q =
+    typeof search.q === "string" || typeof search.q === "number"
+      ? String(search.q).replaceAll("\0", "").slice(0, SEARCH_MAX)
+      : "";
   const sort = Object.keys(SORTS).find((s) => s === search.sort) as Sort;
-  if (sort && sort !== "newest") out.sort = sort;
-  return out;
+  return {
+    page:
+      Number.isInteger(page) && page > 1 ? Math.min(page, PAGE_MAX) : undefined,
+    q: q || undefined,
+    role: ROLES.find((r) => r === search.role),
+    sort: sort === "newest" ? undefined : sort,
+  } satisfies { [K in keyof Required<PeopleSearch>]: PeopleSearch[K] };
 };
 
 export const queryVariables = ({ page = 1, q, role, sort }: PeopleSearch) => ({

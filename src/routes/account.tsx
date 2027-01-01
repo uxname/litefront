@@ -15,15 +15,11 @@ const text = (v: unknown): string | undefined =>
 export const Route = createFileRoute("/account")({
   // Auth is browser-only (OIDC + window); never render this on the server.
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): AccountSearch => {
-    // Only carry what is there, so the URL stays clean otherwise.
-    const out: AccountSearch = {};
-    const showSuccess = text(search.show_success);
-    const changed = text(search.changed);
-    if (showSuccess) out.show_success = showSuccess;
-    if (changed) out.changed = changed;
-    return out;
-  },
+  // Every key, `undefined` when unusable: a left-out one keeps the raw value.
+  validateSearch: (search: Record<string, unknown>): AccountSearch => ({
+    show_success: text(search.show_success),
+    changed: text(search.changed),
+  }),
   head: () => ({
     meta: [
       { title: m.meta_account_title() },

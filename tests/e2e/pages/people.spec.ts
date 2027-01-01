@@ -65,6 +65,29 @@ test.describe("People", () => {
     await expect(page.getByText("Found: 1. Page 1 of 1.")).toBeVisible();
   });
 
+  test("ignores what makes no sense in a typed address", async ({ page }) => {
+    await stubPeople(page);
+    for (const query of [
+      "role=ROOT",
+      "page=abc",
+      "page=0",
+      "page=-2",
+      "page=1.5",
+      "sort=toString",
+      "q=%7B%22a%22%3A1%7D",
+    ]) {
+      await page.goto(`/people?${query}`);
+      await expect(
+        page.getByText("Found: 45. Page 1 of 3."),
+        query,
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Sort: Newest first" }),
+        query,
+      ).toBeVisible();
+    }
+  });
+
   test("is not there for a person without the permission", async ({ page }) => {
     const asked = await stubPeople(page, []);
     await page.goto("/people");

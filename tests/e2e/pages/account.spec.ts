@@ -164,6 +164,17 @@ test.describe("Account/Profile Page", () => {
     await expect(page.getByLabel("Bio")).toHaveValue("Draft");
   });
 
+  test("ignores a success flag that names nothing", async ({ page }) => {
+    await authenticate(page);
+    await stubGraphQL(page);
+    // The router reads it as an object, not as the flag's text.
+    const response = await page.goto("/account?show_success=%7B%7D");
+    // The server answers with the address it understood: without the flag.
+    expect(new URL(response?.url() ?? "").search).toBe("");
+    await expect(page.getByLabel("Display name")).toBeVisible();
+    await expect(page.getByText("Your account was updated")).toHaveCount(0);
+  });
+
   test("saves profile changes", async ({ page }) => {
     await authenticate(page);
     await stubGraphQL(page);

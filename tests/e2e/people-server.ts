@@ -7,6 +7,7 @@ import type { Page } from "@playwright/test";
 
 const PAGE_SIZE = 20;
 const ME = "1";
+const ROLES = ["ADMIN", "USER"];
 
 const person = (
   id: number,
@@ -79,6 +80,34 @@ export const stubPeople = async (
     return order?.direction === "ASC" ? sorted : sorted.reverse();
   };
 
+  /** The code the real server refuses these variables with, if it does. */
+  const refusal = (name: string, v: Record<string, never>) => {
+    const { search = "", role, ...rest } = (v.filter ?? {}) as Filter;
+    const order = v.orderBy as Record<string, string> | undefined;
+    const ok =
+      (v.page === undefined ||
+        (Number.isInteger(v.page) && v.page >= 1 && v.page <= 1e8)) &&
+      Object.keys(rest).length === 0 &&
+      search.length <= 100 &&
+      !search.includes("\0") &&
+      (role === undefined || ROLES.includes(role)) &&
+      (!order ||
+        (["CREATED_AT", "DISPLAY_NAME"].includes(order.field) &&
+          ["ASC", "DESC"].includes(order.direction))) &&
+      (v.after === undefined ||
+        v.after === null ||
+        people.some((p) => p.id === v.after)) &&
+      (v.first === undefined || (v.first >= 1 && v.first <= 100));
+    if (!ok) return "BAD_USER_INPUT";
+    if (v.id === undefined) return;
+    const roles = v.roles as string[] | undefined;
+    if (roles && (!roles.length || !roles.every((r) => ROLES.includes(r)))) {
+      return "BAD_USER_INPUT";
+    }
+    if (!people.some((p) => p.id === v.id)) return "NOT_FOUND";
+    if (name === "BlockProfile" && v.id === ME) return "SELF_BLOCK";
+  };
+
   const data = (name: string, v: Record<string, never>) => {
     if (name === "Me") {
       return {
@@ -128,8 +157,7 @@ export const stubPeople = async (
         },
       };
     }
-    const target = people.find((p) => p.id === v.id);
-    if (!target) return null;
+    const target = people.find((p) => p.id === v.id) as (typeof people)[number];
     if (name === "SetProfileRoles") {
       target.roles = v.roles;
       return { setProfileRoles: target };
@@ -152,8 +180,15 @@ export const stubPeople = async (
           variables: JSON.parse(url.searchParams.get("variables") ?? "{}"),
         };
     asked.push(body.operationName);
+    const variables = body.variables ?? {};
+    const code = refusal(body.operationName, variables);
     return route.fulfill({
-      json: { data: data(body.operationName, body.variables ?? {}) },
+      json: code
+        ? {
+            data: null,
+            errors: [{ message: "refused", extensions: { code } }],
+          }
+        : { data: data(body.operationName, variables) },
     });
   });
   await page.addInitScript(() =>
