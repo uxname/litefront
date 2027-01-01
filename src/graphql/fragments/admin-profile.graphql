@@ -1,0 +1,8 @@
+fragment AdminProfileFields on AdminProfile {
+  id
+  createdAt
+  oidcSub
+  displayName
+  roles
+  blockedAt
+}

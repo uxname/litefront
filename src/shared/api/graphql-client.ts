@@ -4,6 +4,7 @@ import { cacheExchange } from "@urql/exchange-graphcache";
 import { retryExchange } from "@urql/exchange-retry";
 import { Client, errorExchange, fetchExchange } from "urql";
 import { blockAccount } from "./account-blocked";
+import { cacheConfig } from "./cache-config";
 
 // Per-request abort deadline: a single request is given up after this long.
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -27,11 +28,8 @@ export const createGraphQLClient = (accessToken?: string): Client => {
     exchanges: [
       // Normalized cache: entities are keyed by id, so a mutation returning an
       // updated Profile patches every query holding it (e.g. `me`) automatically.
-      cacheExchange({
-        keys: {
-          Profile: (data) => (data.id != null ? String(data.id) : null),
-        },
-      }),
+      // Lists and what a change drops from them: ./cache-config.ts.
+      cacheExchange(cacheConfig),
       errorExchange({
         onError: (error) => {
           if (

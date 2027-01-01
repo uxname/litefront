@@ -14,6 +14,52 @@ directive @defer(
   label: String
 ) on FRAGMENT_SPREAD | INLINE_FRAGMENT
 
+"""
+A profile as an administrator sees it: who it is and what it may do, nothing else.
+"""
+type AdminProfile {
+  """Since when the person is blocked; null means not blocked."""
+  blockedAt: DateTime
+  """When the profile was first created."""
+  createdAt: DateTime!
+  """Human-readable display name, if set."""
+  displayName: String
+  """Unique profile identifier."""
+  id: ID!
+  """OIDC subject, which identifies the person at the identity server."""
+  oidcSub: String!
+  """Roles granted to this profile."""
+  roles: [ProfileRole!]!
+}
+
+"""A cursor page of profiles."""
+type AdminProfileConnection {
+  """Entries, in order."""
+  edges: [AdminProfileEdge!]!
+  """Where the page ends."""
+  pageInfo: PageInfo!
+}
+
+"""One entry of a cursor page."""
+type AdminProfileEdge {
+  """This entry's place in the order."""
+  cursor: String!
+  """The profile."""
+  node: AdminProfile!
+}
+
+"""A numbered page of profiles."""
+type AdminProfilePage {
+  """Entries, in order."""
+  items: [AdminProfile!]!
+  """Which page this is, from 1."""
+  page: Int!
+  """How many entries a page holds."""
+  pageSize: Int!
+  """How many profiles match the filter, on all pages."""
+  total: Int!
+}
+
 """RFC 3339 / ISO 8601 timestamp (e.g. 2024-01-02T15:04:05Z)."""
 scalar DateTime
 
@@ -23,14 +69,44 @@ scalar JSON
 type Mutation {
   """Adds a job to the test queue"""
   addTestJob(message: String!): Boolean!
+  """
+  Block a person, at once (needs PROFILES_MANAGE). Never yourself or the last administrator.
+  """
+  blockProfile(id: ID!): AdminProfile!
   """Echo mutation — returns the input text (ADMIN only, dev utility)"""
   echo(text: String!): String!
   """
   Clear the current user's avatar and permanently delete the uploaded file behind it
   """
   removeAvatar: Profile!
+  """
+  Replace a profile's roles (needs PROFILES_MANAGE). The last administrator stays one.
+  """
+  setProfileRoles(id: ID!, roles: [ProfileRole!]!): AdminProfile!
+  """Lift a block (needs PROFILES_MANAGE)."""
+  unblockProfile(id: ID!): AdminProfile!
   """Update the current user profile fields"""
   updateProfile(input: ProfileUpdateInput!): Profile!
+}
+
+"""Where a cursor page ends."""
+type PageInfo {
+  """Pass as after to get the entries that follow; null for an empty page."""
+  endCursor: String
+  """Whether more entries follow."""
+  hasNextPage: Boolean!
+}
+
+"""
+One thing a caller may do; roles grant them (the map lives in the server code).
+"""
+enum Permission {
+  """The echo, debug and translation utilities."""
+  DEV_TOOLS
+  """Change roles, block and unblock people."""
+  PROFILES_MANAGE
+  """List other people's profiles."""
+  PROFILES_VIEW
 }
 
 """A user profile, created on first login from the OIDC subject."""
@@ -49,10 +125,32 @@ type Profile {
   OIDC subject (`sub` claim) this profile is bound to — stable per identity provider.
   """
   oidcSub: String!
+  """
+  What the roles allow; a client uses it to hide what the server would refuse.
+  """
+  permissions: [Permission!]!
   """Roles granted to this profile; controls access to guarded operations."""
   roles: [ProfileRole!]!
   """When the profile was last modified."""
   updatedAt: DateTime!
+}
+
+"""Narrows a list of profiles; every field given must match."""
+input ProfileFilter {
+  """Only profiles holding this role."""
+  role: ProfileRole
+  """
+  Part of the display name or OIDC subject, ignoring case. At most 100 characters.
+  """
+  search: String
+}
+
+"""The order of a list of profiles; equal values are ordered by id."""
+input ProfileOrder {
+  """Which way."""
+  direction: SortDirection!
+  """What to sort by."""
+  field: ProfileSortField!
 }
 
 """
@@ -63,6 +161,16 @@ enum ProfileRole {
   ADMIN
   """Standard authenticated user."""
   USER
+}
+
+"""What a list of profiles can be sorted by."""
+enum ProfileSortField {
+  """When the profile was created."""
+  CREATED_AT
+  """
+  Display name, ignoring case; profiles without one sort as an empty name.
+  """
+  DISPLAY_NAME
 }
 
 """
@@ -84,8 +192,38 @@ type Query {
   echo(text: String!): String!
   """Get the currently authenticated profile"""
   me: Profile!
+  """Profiles as numbered pages with a total (needs PROFILES_VIEW)"""
+  profilePage(
+    """Which profiles."""
+    filter: ProfileFilter
+    """Newest first when left out."""
+    orderBy: ProfileOrder
+    """Page number from 1; 1 when left out."""
+    page: Int
+    """Page size, 1 to 100; 20 when left out."""
+    pageSize: Int
+  ): AdminProfilePage!
+  """Profiles, load-more style (needs PROFILES_VIEW)"""
+  profiles(
+    """endCursor of the previous page; keep the same orderBy and filter."""
+    after: String
+    """Which profiles."""
+    filter: ProfileFilter
+    """Page size, 1 to 100; 20 when left out."""
+    first: Int
+    """Newest first when left out."""
+    orderBy: ProfileOrder
+  ): AdminProfileConnection!
   """Test i18n translation by username (ADMIN only)"""
   testTranslation(username: String!): String!
+}
+
+"""Which way a list is sorted."""
+enum SortDirection {
+  """Smallest first: oldest, or A to Z."""
+  ASC
+  """Largest first: newest, or Z to A."""
+  DESC
 }
 
 type Subscription {

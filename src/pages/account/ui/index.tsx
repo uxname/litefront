@@ -1,5 +1,5 @@
 import { buildAccountCenterUrl, RequireAuth, useAuth } from "@features/auth";
-import { ProfileForm, UserAvatar, useMe } from "@features/profile";
+import { ProfileForm, roleLabel, UserAvatar, useMe } from "@features/profile";
 import { m } from "@generated/paraglide/messages";
 import { Alert, AlertDescription, AlertTitle } from "@shared/ui/alert";
 import { Badge } from "@shared/ui/badge";
@@ -31,7 +31,6 @@ import {
   isSessionExpired,
   resolveEmail,
   resolveEmailVerified,
-  roleLabel,
 } from "../lib/account";
 
 interface AccountPageProps {

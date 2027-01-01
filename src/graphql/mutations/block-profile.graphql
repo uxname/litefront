@@ -1,0 +1,5 @@
+mutation BlockProfile($id: ID!) {
+  blockProfile(id: $id) {
+    ...AdminProfileFields
+  }
+}

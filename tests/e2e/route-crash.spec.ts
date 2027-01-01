@@ -24,6 +24,7 @@ test("a page that crashes while rendering is reported once", async ({
             __typename: "Profile",
             id: 1,
             roles: ["USER"],
+            permissions: [],
             avatarUrl: null,
             // React refuses to render an object as text.
             displayName: { not: "text" },

@@ -2,6 +2,7 @@ query Me {
   me {
     id
     roles
+    permissions
     avatarUrl
     displayName
     bio

@@ -16,6 +16,7 @@ const openDirtyForm = async (page: Page) => {
             __typename: "Profile",
             id: 1,
             roles: ["USER"],
+            permissions: [],
             avatarUrl: null,
             displayName: "Ada Test",
             bio: null,

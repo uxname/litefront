@@ -1,0 +1,10 @@
+query PeoplePage($page: Int, $filter: ProfileFilter, $orderBy: ProfileOrder) {
+  profilePage(page: $page, filter: $filter, orderBy: $orderBy) {
+    items {
+      ...AdminProfileFields
+    }
+    total
+    page
+    pageSize
+  }
+}

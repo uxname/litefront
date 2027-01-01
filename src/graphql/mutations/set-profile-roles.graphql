@@ -1,0 +1,5 @@
+mutation SetProfileRoles($id: ID!, $roles: [ProfileRole!]!) {
+  setProfileRoles(id: $id, roles: $roles) {
+    ...AdminProfileFields
+  }
+}

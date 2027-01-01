@@ -1,0 +1,15 @@
+# Keep `first`: relayPagination skips a cached page that has no arguments.
+query PeopleFeed($first: Int!, $after: String) {
+  profiles(first: $first, after: $after) {
+    edges {
+      cursor
+      node {
+        ...AdminProfileFields
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

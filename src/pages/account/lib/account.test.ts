@@ -7,7 +7,6 @@ import {
   isSessionExpired,
   resolveEmail,
   resolveEmailVerified,
-  roleLabel,
 } from "./account";
 
 // The global setup mocks m.* to return the literal message key.
@@ -132,16 +131,5 @@ describe("formatMemberSince", () => {
     expect(formatMemberSince(null)).toBeUndefined();
     expect(formatMemberSince("")).toBeUndefined();
     expect(formatMemberSince("not-a-date")).toBeUndefined();
-  });
-});
-
-describe("roleLabel", () => {
-  it("labels ADMIN with the admin message", () => {
-    expect(roleLabel("ADMIN")).toBe("role_admin");
-  });
-
-  it("labels any non-admin role with the user message", () => {
-    expect(roleLabel("USER")).toBe("role_user");
-    expect(roleLabel("SOMETHING_ELSE")).toBe("role_user");
   });
 });

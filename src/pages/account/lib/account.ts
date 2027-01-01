@@ -1,6 +1,6 @@
 import type { AccountAction } from "@features/auth";
 import type { ProfileClaims } from "@features/profile";
-import type { MeQuery, ProfileRole } from "@generated/graphql";
+import type { MeQuery } from "@generated/graphql";
 import { m } from "@generated/paraglide/messages";
 import { getLocale } from "@generated/paraglide/runtime";
 import {
@@ -99,17 +99,4 @@ export const formatMemberSince = (
     dateStyle: "medium",
     timeZone: "UTC",
   }).format(date);
-};
-
-/** Map a profile role to its localized label. */
-export const roleLabel = (role: ProfileRole | string): string => {
-  switch (role) {
-    case "ADMIN":
-      return m.role_admin();
-    case "USER":
-      return m.role_user();
-    default:
-      // Unknown/unhandled roles fall back to the least-privileged label.
-      return m.role_user();
-  }
 };
