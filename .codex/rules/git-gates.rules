@@ -1,0 +1,55 @@
+# Codex: forbid skipping the git hooks (the only gate, no CI) and force pushes.
+# Codex matches argument prefixes only, so a flag placed later in the command gets
+# through. Loaded only in a trusted project. Copies in the submodules must stay identical
+# (scripts/agent-deny.test.mjs).
+
+prefix_rule(
+    pattern = ["git", ["commit", "push", "merge", "pull", "am"], "--no-verify"],
+    decision = "forbidden",
+    justification = "Hooks are the only gate. Fix what the hook reports.",
+    match = ["git commit --no-verify -m x", "git push --no-verify"],
+)
+
+prefix_rule(
+    pattern = ["git", "commit", ["-n", "-an", "-nm", "-anm"]],
+    decision = "forbidden",
+    justification = "-n is --no-verify. Fix what the hook reports.",
+    match = ["git commit -n -m x"],
+    not_match = ["git commit -m x"],
+)
+
+prefix_rule(
+    pattern = ["git", "push", ["--force", "-f", "--force-with-lease", "--mirror", "--no-recurse-submodules", "--recurse-submodules=no"]],
+    decision = "forbidden",
+    justification = "No force push and no skipping the submodule check. Ask the user.",
+    match = ["git push --force origin main", "git push -f"],
+    not_match = ["git push origin main"],
+)
+
+prefix_rule(
+    pattern = ["git", "push", ["origin", "upstream"], ["--force", "-f", "--force-with-lease", "--no-verify"]],
+    decision = "forbidden",
+    justification = "No force push and no --no-verify. Ask the user.",
+    match = ["git push origin --force"],
+)
+
+prefix_rule(
+    pattern = ["git", "push", ["origin", "upstream"], "main", ["--force", "-f", "--force-with-lease", "--no-verify"]],
+    decision = "forbidden",
+    justification = "No force push and no --no-verify. Ask the user.",
+    match = ["git push origin main --force"],
+)
+
+prefix_rule(
+    pattern = ["git", "config", ["core.hooksPath", "push.recurseSubmodules"]],
+    decision = "forbidden",
+    justification = "These settings hold the git gates. Ask the user.",
+    match = ["git config core.hooksPath /dev/null"],
+)
+
+prefix_rule(
+    pattern = ["git", "-c", "core.hooksPath=/dev/null"],
+    decision = "forbidden",
+    justification = "Hooks are the only gate.",
+    match = ["git -c core.hooksPath=/dev/null commit"],
+)

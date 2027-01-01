@@ -1,5 +1,29 @@
 {
   "permissions": {
-    "allow": []
+    "allow": [],
+    "deny": [
+      "Bash(git *--no-veri*)",
+      "Bash(git commit -n*)",
+      "Bash(git commit * -n*)",
+      "Bash(git commit -an*)",
+      "Bash(git commit * -an*)",
+      "Bash(git -C *commit* -n*)",
+      "Bash(git -C *commit* -an*)",
+      "Bash(git *push* --force*)",
+      "Bash(git *push* -f*)",
+      "Bash(git *push* -uf*)",
+      "Bash(git *push* +*)",
+      "Bash(git *push* --mirror*)",
+      "Bash(git *--no-recurse-submodules*)",
+      "Bash(git *recurse-submodules=no*)",
+      "Bash(git *push.recurseSubmodules*)",
+      "Bash(git *push.recursesubmodules*)",
+      "Bash(git *core.hooksPath*)",
+      "Bash(git *core.hookspath*)",
+      "Bash(*LEFTHOOK=0*)",
+      "Bash(*LEFTHOOK=false*)",
+      "Bash(*LEFTHOOK_EXCLUDE=*)",
+      "Bash(*lefthook uninstall*)"
+    ]
   }
 }
