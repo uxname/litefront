@@ -18,7 +18,9 @@ coverage, E2E and `stories:check` side by side (`run-p`): the first failure stop
 others, each step's output is printed as one block, and `storybook-build/` is removed
 either way. The build goes first because it and the E2E build both compile into
 `src/generated/paraglide`, which the tests read.
-`check` only reports: when it goes red on formatting, run `npm run lint:fix` and
+`check` first compiles the UI strings (`gen:messages`): they are not in git, so a pull with
+new ones would otherwise fail the type check. Its strategy list repeats `vite.config.ts`.
+The rest of `check` only reports: when it goes red on formatting, run `npm run lint:fix` and
 commit the result.
 
 > One honest caveat: `secrets` silently succeeds when gitleaks is not installed, so

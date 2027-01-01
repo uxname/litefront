@@ -119,7 +119,7 @@ export default defineConfig(async (): Promise<UserConfig> => {
         // the SSR server can read, so it keeps server render and client in sync
         // (no hydration mismatch); `localStorage` keeps the pre-SSR behavior on
         // the client; `preferredLanguage` is the first-visit default; `baseLocale`
-        // ("en") is the final fallback.
+        // ("en") is the final fallback. Repeated in package.json, `gen:messages`.
         strategy: ["cookie", "localStorage", "preferredLanguage", "baseLocale"],
       }),
       ViteImageOptimizer(),
