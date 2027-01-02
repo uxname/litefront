@@ -8,7 +8,7 @@ Holds for everything in this repo. Inside the LiteStack meta-repo it refines the
 - **New logic is written test-first** ([TESTING.md → TDD](./TESTING.md#tdd)). Tests
   check behaviour through roles and ARIA, not class names or lines.
 - **Every `shared/ui` component is a [*trio*](./TESTING.md#the-trio-rule).**
-- **Run `npm run test:cov` before you finish.** When the measured coverage rose, raise
+- **`npm run test:cov` runs once, when the work is finished**, not after every edit. When the measured coverage rose, raise
   the floors in `vitest.config.ts` to just under the new numbers in the same change — a
   point or two of headroom, no more. A floor left below the real number is a hole new
   untested code can slip through.

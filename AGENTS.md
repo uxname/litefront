@@ -10,10 +10,13 @@ the root `AGENTS.md` adds what spans both sides.
 2. **Write to the standard.** Code, tests, styles, UI text and log calls follow
    [.agents/CODING_STANDARDS.md](./.agents/CODING_STANDARDS.md). Everything committed is
    English, whatever language the chat is in.
-3. **Done means `npm run check` exits 0** — read the exit status, not the tail of the
+3. **While you work, run only what you changed**: one test file, seconds instead of a
+   minute ([TESTING.md](./.agents/TESTING.md#vitest-unit--component)).
+4. **Done means `npm run check` exits 0** — read the exit status, not the tail of the
    output. It is the whole static gate (compose, stylelint, tsc, Biome, knip, Steiger,
    trio, sources); `lint` or `ts:check` alone runs a fraction of it, and the hook fails
-   on the rest. A logic change also needs `npm run test:cov` green.
+   on the rest. A logic change also needs `npm run test:cov` green, run
+   once, at the end. Committing and pushing right away? The hooks are that run.
 
 ## Where to look
 

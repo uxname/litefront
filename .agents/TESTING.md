@@ -27,26 +27,30 @@ up, in the same change: [CODING_STANDARDS.md](./CODING_STANDARDS.md#tests-and-co
 
 ## Vitest (unit / component)
 
+While you work, run the narrowest thing that can fail:
+
 ```bash
-npm run test:dev            # watch
-npm run test:prod           # one-shot
-npm run test:cov            # coverage, enforces the floors
-npm run test:dev -- src/path/to/file.test.tsx    # one file
-npx vitest -t "should do X"                      # one test by name
+npx vitest run src/path/to/file.test.tsx         # one file, exits by itself
+npx vitest run src/path/to/file.test.tsx -t "should do X"   # one test
+npx vitest related --run src/path/to/code.ts     # every test that imports it
 ```
+
+Then, once, when those are green:
+
+```bash
+npm run test:prod           # everything
+npm run test:cov            # everything, enforces the floors
+```
+
+`npm run test:dev` watches and never exits: it is for a person, not for an agent.
 
 Notes that have bitten before:
 
-- **The suite needs the five required `VITE_*` values to exist.** Any test that
-  reaches `shared/config`, directly or through a slice, validates the env at import
-  time, so with none of them set the run ends in `Invalid environment variables: VITE_OIDC_AUTHORITY is required, …` and
-  those files report `(0 test)` — a message that looks like a broken import, not a
-  missing variable. Vitest loads `.env` itself, and exported variables work just as
-  well (`.env` is optional everywhere — see the meta repo's `docs/ENV-CONTRACT.md`),
-  but *something* has to supply them.
-- Tests read the developer's real environment — nothing in `tests/setup.ts` stubs
-  `import.meta.env`. Take an expected value from a literal: one computed from the same
-  env var as the code under test passes no matter what the code does.
+- **The suite does not read your `.env`.** `vitest.config.ts` feeds it the values of
+  `.env.example`, so a checkout with moved ports stays green, and a new required `VITE_*`
+  variable needs a line there. Take an expected value from a literal: one computed from the
+  same variable as the code under test passes no matter what the code does.
+- Console output of passing tests is hidden (`silent: "passed-only"`); a failing test shows its own.
 - `react-oidc-context` is mocked globally in `tests/setup.ts`, so **no unit or
   component test exercises real auth**. Don't assume auth is covered.
 - Assert on the DOM contract you actually care about. `toHaveStyle` compares

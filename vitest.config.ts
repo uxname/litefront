@@ -23,7 +23,13 @@ export default defineConfig({
     globals: true,
     // The tests expect the example addresses; a checkout whose .env moves the ports
     // (several agents on one machine) must not turn them red.
-    env: parse(readFileSync(".env.example")),
+    env: {
+      ...parse(readFileSync(".env.example")),
+      // A failed query prints the page: enough to see it, not enough to bury the reason.
+      DEBUG_PRINT_LIMIT: "2000",
+    },
+    // Console output of passing tests hides the one that failed.
+    silent: "passed-only",
     // Clear mock call history between tests for isolation. (restoreMocks is
     // intentionally NOT enabled: it would wipe the implementations of the global
     // vi.fn mocks defined once in tests/setup.ts — matchMedia, useAuth, …)
@@ -31,7 +37,7 @@ export default defineConfig({
     setupFiles: ["./tests/setup.ts"],
     coverage: {
       provider: "v8",
-      reporter: ["text", "json", "html"],
+      reporter: [["text", { skipFull: true }], "json", "html"],
       // Floors sit just under a real `npm run test:cov` run (2027-01-01:
       // 96.4% lines / 95.3% statements / 91.3% branches / 94% functions). Raise
       // them in the same change whenever coverage rises — never lower one to
